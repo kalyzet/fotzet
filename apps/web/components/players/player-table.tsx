@@ -1,0 +1,150 @@
+'use client';
+
+import { useState } from 'react';
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { PlayerAvatar } from './player-avatar';
+import type { Player } from '@/lib/types/player';
+import { POSITIONS } from '@/lib/types/player';
+
+interface PlayerTableProps {
+  players: Player[];
+  onEdit: (player: Player) => void;
+  onDelete: (player: Player) => void;
+  onRowClick?: (player: Player) => void;
+}
+
+export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTableProps) {
+  const getPositionLabel = (value: string) => {
+    return POSITIONS.find((p) => p.value === value)?.label || value;
+  };
+
+  const calculateAge = (dateOfBirth: string | null) => {
+    if (!dateOfBirth) return '-';
+    const today = new Date();
+    const birthDate = new Date(dateOfBirth);
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    return age;
+  };
+
+  return (
+    <div className="rounded-xl border border-border bg-card">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Player</TableHead>
+            <TableHead>Position</TableHead>
+            <TableHead>Age</TableHead>
+            <TableHead>Height</TableHead>
+            <TableHead>Weight</TableHead>
+            <TableHead>Preferred Foot</TableHead>
+            <TableHead className="w-[70px]"></TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {players.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                Tidak ada pemain ditemukan
+              </TableCell>
+            </TableRow>
+          ) : (
+            players.map((player) => (
+              <TableRow
+                key={player.id}
+                className="cursor-pointer"
+                onClick={() => onRowClick?.(player)}
+              >
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <PlayerAvatar
+                      name={player.name}
+                      photoPath={player.photo_path}
+                      size="sm"
+                    />
+                    <div>
+                      <div className="font-medium">{player.name}</div>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge variant="secondary" className="font-mono">
+                    {player.primary_position}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {calculateAge(player.date_of_birth)}
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {player.height_cm ? `${player.height_cm} cm` : '-'}
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {player.weight_kg ? `${player.weight_kg} kg` : '-'}
+                </TableCell>
+                <TableCell>
+                  {player.preferred_foot ? (
+                    <span className="capitalize text-muted-foreground">
+                      {player.preferred_foot}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">Open menu</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEdit(player);
+                        }}
+                      >
+                        <Pencil className="h-4 w-4" />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete(player);
+                        }}
+                        className="text-danger focus:text-danger"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}

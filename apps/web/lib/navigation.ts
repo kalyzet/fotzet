@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { LayoutDashboard, Shield } from "lucide-react";
+import { LayoutDashboard, Shield, Users } from "lucide-react";
 
 export interface NavItem {
   label: string;
@@ -11,6 +11,7 @@ export interface NavItem {
 export const globalNav: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Clubs", href: "/clubs", icon: Shield },
+  { label: "Players", href: "/players", icon: Users },
 ];
 
 const SEGMENT_LABELS: Record<string, string> = {

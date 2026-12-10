@@ -1,0 +1,279 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Upload, X } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { createPlayerSchema, type CreatePlayerSchema } from '@/lib/validations/player';
+import { POSITIONS, PREFERRED_FOOT, type Player } from '@/lib/types/player';
+
+interface PlayerFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (data: CreatePlayerSchema) => Promise<void>;
+  player?: Player | null;
+  isLoading?: boolean;
+}
+
+export function PlayerFormDialog({
+  open,
+  onOpenChange,
+  onSubmit,
+  player,
+  isLoading = false,
+}: PlayerFormDialogProps) {
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const isEdit = !!player;
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    setValue,
+    watch,
+    reset,
+  } = useForm<CreatePlayerSchema>({
+    resolver: zodResolver(createPlayerSchema) as any,
+    defaultValues: {
+      name: '',
+      primary_position: '',
+      date_of_birth: '',
+      height_cm: undefined,
+      weight_kg: undefined,
+      preferred_foot: undefined,
+    },
+  });
+
+  const selectedPosition = watch('primary_position');
+  const selectedFoot = watch('preferred_foot');
+  const photoFile = watch('photo');
+
+  // Reset form when dialog opens/closes or player changes
+  useEffect(() => {
+    if (open && player) {
+      reset({
+        name: player.name,
+        primary_position: player.primary_position,
+        date_of_birth: player.date_of_birth || '',
+        height_cm: player.height_cm || undefined,
+        weight_kg: player.weight_kg || undefined,
+        preferred_foot: (player.preferred_foot as any) || undefined,
+      });
+      if (player.photo_path) {
+        setPhotoPreview(player.photo_path);
+      }
+    } else if (!open) {
+      reset();
+      setPhotoPreview(null);
+    }
+  }, [open, player, reset]);
+
+  // Handle photo preview
+  useEffect(() => {
+    if (photoFile && photoFile instanceof File) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(photoFile);
+    }
+  }, [photoFile]);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setValue('photo', file);
+    }
+  };
+
+  const removePhoto = () => {
+    setValue('photo', undefined);
+    setPhotoPreview(null);
+  };
+
+  const onFormSubmit = async (data: CreatePlayerSchema) => {
+    await onSubmit(data);
+    if (!isLoading) {
+      onOpenChange(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{isEdit ? 'Edit Player' : 'Add New Player'}</DialogTitle>
+          <DialogDescription>
+            {isEdit ? 'Update player information' : 'Fill in player details'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
+          {/* Photo Upload */}
+          <div className="space-y-2">
+            <Label>Photo</Label>
+            {photoPreview ? (
+              <div className="relative inline-block">
+                <img
+                  src={photoPreview}
+                  alt="Preview"
+                  className="h-32 w-32 rounded-xl object-cover border border-border"
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon"
+                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                  onClick={removePhoto}
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </div>
+            ) : (
+              <label className="flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface hover:bg-surface-hover transition-colors">
+                <Upload className="h-6 w-6 text-muted-foreground" />
+                <span className="mt-2 text-xs text-muted-foreground">Upload photo</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handlePhotoChange}
+                />
+              </label>
+            )}
+          </div>
+
+          {/* Name */}
+          <div className="space-y-2">
+            <Label htmlFor="name">
+              Name <span className="text-danger">*</span>
+            </Label>
+            <Input id="name" {...register('name')} placeholder="e.g. Cristiano Ronaldo" />
+            {errors.name && (
+              <p className="text-xs text-danger">{errors.name.message}</p>
+            )}
+          </div>
+
+          {/* Primary Position */}
+          <div className="space-y-2">
+            <Label>
+              Primary Position <span className="text-danger">*</span>
+            </Label>
+            <Select
+              value={selectedPosition}
+              onValueChange={(value) => setValue('primary_position', value || '')}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select position" />
+              </SelectTrigger>
+              <SelectContent>
+                {POSITIONS.map((pos) => (
+                  <SelectItem key={pos.value} value={pos.value}>
+                    {pos.label} ({pos.value})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.primary_position && (
+              <p className="text-xs text-danger">{errors.primary_position.message}</p>
+            )}
+          </div>
+
+          {/* Date of Birth */}
+          <div className="space-y-2">
+            <Label htmlFor="date_of_birth">Date of Birth</Label>
+            <Input id="date_of_birth" type="date" {...register('date_of_birth')} />
+            {errors.date_of_birth && (
+              <p className="text-xs text-danger">{errors.date_of_birth.message}</p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            {/* Height */}
+            <div className="space-y-2">
+              <Label htmlFor="height_cm">Height (cm)</Label>
+              <Input
+                id="height_cm"
+                type="number"
+                {...register('height_cm', { valueAsNumber: true })}
+                placeholder="180"
+              />
+              {errors.height_cm && (
+                <p className="text-xs text-danger">{errors.height_cm.message}</p>
+              )}
+            </div>
+
+            {/* Weight */}
+            <div className="space-y-2">
+              <Label htmlFor="weight_kg">Weight (kg)</Label>
+              <Input
+                id="weight_kg"
+                type="number"
+                {...register('weight_kg', { valueAsNumber: true })}
+                placeholder="75"
+              />
+              {errors.weight_kg && (
+                <p className="text-xs text-danger">{errors.weight_kg.message}</p>
+              )}
+            </div>
+          </div>
+
+          {/* Preferred Foot */}
+          <div className="space-y-2">
+            <Label>Preferred Foot</Label>
+            <Select
+              value={selectedFoot || undefined}
+              onValueChange={(value) => setValue('preferred_foot', value as any)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select preferred foot" />
+              </SelectTrigger>
+              <SelectContent>
+                {PREFERRED_FOOT.map((foot) => (
+                  <SelectItem key={foot.value} value={foot.value}>
+                    {foot.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.preferred_foot && (
+              <p className="text-xs text-danger">{errors.preferred_foot.message}</p>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onOpenChange(false)}
+              disabled={isLoading}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? 'Saving...' : isEdit ? 'Update Player' : 'Add Player'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

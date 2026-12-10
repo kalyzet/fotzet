@@ -2,7 +2,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::{auth, clubs};
+use crate::http::handlers::{auth, clubs, players, squads, transfers};
 
 pub fn routes(route: &mut Router) {
     route.get("/api/v1/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -13,10 +13,29 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/api/v1/auth/me", auth::me);
 
+        // Clubs
         route.get("/api/v1/clubs", clubs::index);
         route.post("/api/v1/clubs", clubs::store);
         route.get("/api/v1/clubs/{club}", clubs::show);
         route.put("/api/v1/clubs/{club}", clubs::update);
         route.delete("/api/v1/clubs/{club}", clubs::destroy);
+
+        // Players
+        route.get("/api/v1/players", players::index);
+        route.post("/api/v1/players", players::store);
+        route.get("/api/v1/players/{player}", players::show);
+        route.put("/api/v1/players/{player}", players::update);
+        route.delete("/api/v1/players/{player}", players::destroy);
+
+        // Squad Management
+        route.get("/api/v1/clubs/{club}/players", squads::index);
+        route.post("/api/v1/clubs/{club}/players", squads::store);
+        route.patch("/api/v1/clubs/{club}/players/{player_id}", squads::update_jersey);
+        route.post("/api/v1/clubs/{club}/players/{player_id}/remove", squads::destroy);
+
+        // Transfers
+        route.post("/api/v1/players/{player}/transfer", transfers::transfer);
+        route.get("/api/v1/players/{player}/transfers", transfers::history);
+        route.get("/api/v1/transfers", transfers::all_transfers);
     });
 }
