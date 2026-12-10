@@ -1,0 +1,11 @@
+[package]
+name = "tactical-engine"
+version = "0.1.0"
+edition = "2021"
+description = "Fotzet tactical processing engine — spatial analysis & tactical interpretation"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }

@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js
+.next/
+out/
+build/
+dist/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Rust / Cargo
+target/
+Cargo.lock
+*.rs.bk
+
+# Laravel Rust
+/storage/
+*.log
+/public/storage
+/public/hot
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+npm-debug.log*
+pnpm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Test / coverage
+coverage/
+
+# Archive (bukan bagian produk)
+archive/
