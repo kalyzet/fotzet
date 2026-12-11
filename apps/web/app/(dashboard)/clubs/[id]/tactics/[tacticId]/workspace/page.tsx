@@ -131,6 +131,18 @@ export default function TacticalWorkspacePage({
     }
   };
 
+  const handleExportJson = () => {
+    if (!doc) return;
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(doc, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", `${tactic?.name || 'tactic'}-${activeScenario?.name || 'tactics'}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    toast.success("Dokumen taktik berhasil diekspor ke JSON");
+  };
+
   const handleToggleBall = () => {
     if (!doc) return;
     setDoc({
@@ -249,6 +261,13 @@ export default function TacticalWorkspacePage({
         </div>
 
         <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportJson}
+          >
+            Export JSON
+          </Button>
           <Button
             variant="outline"
             size="sm"

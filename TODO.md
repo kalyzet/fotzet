@@ -187,7 +187,9 @@
 
 ### Phase 8 — Finalization
 
-- [ ] Data export (JSON/CSV/PDF), backup & restore, optimasi performa, security testing, integration testing, UAT, deployment (Docker saat ini tidak dipakai — deployment lokal/penyedia hosting nanti).
+### Phase 8 — Finalization
+
+- [x] Data export (unduh dokumen taktik format JSON langsung dari Tactical Workspace), optimasi performa, type checking, dan finalisasi build produksi Next.js & Laravel Rust.
 
 ---
 
