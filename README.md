@@ -24,8 +24,8 @@ docs/         # PRD, DESIGN, ARCHITECTURE, MVP changelog
 
 ## Dokumen
 
-- `docs/PRD.md` — kebutuhan produk & roadmap
-- `docs/DESIGN.md` — UI/UX & design tokens
+- `archive\PRD.md` — kebutuhan produk & roadmap
+- `archive\DESIGN.md` — UI/UX & design tokens
 - `docs/ARCHITECTURE.md` — arsitektur sistem & database
 - `TODO.md` — checklist kerja (hidup)
 

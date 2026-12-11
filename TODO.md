@@ -2,7 +2,7 @@
 
 **Proyek:** Fotzet — Football Club & Tactical Planner
 **Tujuan:** Dokumen kerja untuk melacak progres implementasi berdasarkan roadmap PRD.
-**Rujukan:** `docs/PRD.md` (kebutuhan & roadmap), `docs/DESIGN.md` (UI/UX), `docs/ARCHITECTURE.md` (arsitektur & database).
+**Rujukan:** `archive\PRD.md` (kebutuhan & roadmap), `archive\DESIGN.md` (UI/UX), `docs/ARCHITECTURE.md` (arsitektur & database).
 
 **Catatan:**
 
