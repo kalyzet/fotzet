@@ -1,0 +1,349 @@
+"use client";
+
+import Link from "next/link";
+import { use, useCallback, useEffect, useState } from "react";
+import { ArrowLeft, Plus, Save, Trash2, Shield, Move, Check, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { fetchClub, type Club } from "@/lib/clubs";
+import { fetchTactic, createScenario, updateScenario, deleteScenario, fetchDocument, updateDocument, type Tactic, type Scenario, type TacticalDocumentJson } from "@/lib/tactics";
+import { getClubPlayers } from "@/lib/api/players";
+import type { Player } from "@/lib/types/player";
+import { toast } from "sonner";
+
+export default function TacticalWorkspacePage({
+  params,
+}: {
+  params: Promise<{ id: string; tacticId: string }>;
+}) {
+  const { id, tacticId } = use(params);
+  const [club, setClub] = useState<Club | null>(null);
+  const [tactic, setTactic] = useState<Tactic | null>(null);
+  const [squad, setSquad] = useState<Player[]>([]);
+  const [activeScenarioId, setActiveScenarioId] = useState<number | null>(null);
+  const [doc, setDoc] = useState<TacticalDocumentJson | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [newScenarioName, setNewScenarioName] = useState("");
+
+  const loadData = useCallback(() => {
+    Promise.all([fetchClub(id), getClubPlayers(Number(id)), fetchTactic(tacticId)])
+      .then(async ([clubData, squadData, tacticData]) => {
+        setClub(clubData);
+        setSquad(squadData);
+        setTactic(tacticData);
+
+        if (tacticData.scenarios.length > 0) {
+          const firstScenario = tacticData.scenarios[0]!;
+          setActiveScenarioId(firstScenario.id);
+          const documentData = await fetchDocument(firstScenario.id);
+          setDoc(documentData);
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        toast.error("Gagal memuat tactical workspace");
+        setLoading(false);
+      });
+  }, [id, tacticId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleSelectScenario = async (scenario: Scenario) => {
+    if (isDirty && !confirm("Anda memiliki perubahan yang belum disimpan. Pindah skenario tanpa menyimpan?")) {
+      return;
+    }
+    setActiveScenarioId(scenario.id);
+    try {
+      const documentData = await fetchDocument(scenario.id);
+      setDoc(documentData);
+      setIsDirty(false);
+    } catch {
+      toast.error("Gagal memuat dokumen skenario");
+    }
+  };
+
+  const handleAddScenario = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newScenarioName.trim()) return;
+    try {
+      const scenario = await createScenario(tacticId, newScenarioName);
+      toast.success("Skenario berhasil dibuat");
+      setNewScenarioName("");
+      const updatedTactic = await fetchTactic(tacticId);
+      setTactic(updatedTactic);
+      handleSelectScenario(scenario);
+    } catch {
+      toast.error("Gagal membuat skenario");
+    }
+  };
+
+  const handleDeleteScenario = async (scenarioId: number) => {
+    if (!tactic || tactic.scenarios.length <= 1) {
+      toast.error("Taktik harus memiliki minimal 1 skenario");
+      return;
+    }
+    if (!confirm("Hapus skenario ini?")) return;
+    try {
+      await deleteScenario(scenarioId);
+      toast.success("Skenario dihapus");
+      const updatedTactic = await fetchTactic(tacticId);
+      setTactic(updatedTactic);
+      if (activeScenarioId === scenarioId) {
+        handleSelectScenario(updatedTactic.scenarios[0]!);
+      }
+    } catch {
+      toast.error("Gagal menghapus skenario");
+    }
+  };
+
+  const handleSave = async () => {
+    if (!activeScenarioId || !doc) return;
+    try {
+      await updateDocument(activeScenarioId, doc);
+      toast.success("Dokumen taktik berhasil disimpan");
+      setIsDirty(false);
+    } catch {
+      toast.error("Gagal menyimpan dokumen taktik");
+    }
+  };
+
+  const handleToggleBall = () => {
+    if (!doc) return;
+    setDoc({
+      ...doc,
+      ball: {
+        ...doc.ball,
+        visible: !doc.ball.visible,
+      },
+    });
+    setIsDirty(true);
+  };
+
+  const handleAddInstruction = (text: string) => {
+    if (!doc || !text.trim()) return;
+    setDoc({
+      ...doc,
+      instructions: [
+        ...doc.instructions,
+        { id: Math.random().toString(36).substring(2, 9), target: "General", text },
+      ],
+    });
+    setIsDirty(true);
+  };
+
+  const handleRemoveInstruction = (index: number) => {
+    if (!doc) return;
+    setDoc({
+      ...doc,
+      instructions: doc.instructions.filter((_, i) => i !== index),
+    });
+    setIsDirty(true);
+  };
+
+  if (loading || !club || !tactic || !doc || activeScenarioId === null) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-[600px] rounded-2xl" />
+      </div>
+    );
+  }
+
+  const activeScenario = tactic.scenarios.find((s) => s.id === activeScenarioId);
+
+  return (
+    <div className="space-y-6">
+      {/* Top Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            render={<Link href={`/clubs/${club.id}/tactics`} />}
+          >
+            <ArrowLeft aria-hidden />
+            Kembali
+          </Button>
+          <div className="h-4 w-px bg-foreground/10" />
+          <div>
+            <h1 className="font-bold text-foreground text-base">{tactic.name}</h1>
+            <p className="text-xs text-muted-foreground">{club.name} • {tactic.category}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {isDirty && (
+            <span className="flex items-center gap-1.5 text-xs text-amber-500 font-medium">
+              <AlertCircle className="h-4 w-4" />
+              Perubahan belum disimpan
+            </span>
+          )}
+          <Button onClick={handleSave} disabled={!isDirty}>
+            <Save aria-hidden className="mr-1.5 h-4 w-4" />
+            Simpan Taktik
+          </Button>
+        </div>
+      </div>
+
+      {/* Scenario Tabs & Creator */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {tactic.scenarios.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => handleSelectScenario(s)}
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
+                s.id === activeScenarioId
+                  ? "bg-primary text-primary-foreground shadow"
+                  : "bg-card text-foreground ring-1 ring-foreground/10 hover:bg-surface-hover"
+              }`}
+            >
+              <span>{s.name}</span>
+              {tactic.scenarios.length > 1 && s.id === activeScenarioId && (
+                <span
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteScenario(s.id);
+                  }}
+                  className="ml-1 text-xs hover:text-destructive"
+                >
+                  ×
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleAddScenario} className="flex items-center gap-2">
+          <Input
+            value={newScenarioName}
+            onChange={(e) => setNewScenarioName(e.target.value)}
+            placeholder="Nama Skenario Baru..."
+            className="h-9 w-44"
+            maxLength={50}
+          />
+          <Button type="submit" variant="outline" size="sm" className="h-9">
+            <Plus className="h-4 w-4 mr-1" />
+            Tambah Skenario
+          </Button>
+        </form>
+      </div>
+
+      {/* Main Workspace Layout */}
+      <div className="grid gap-6 xl:grid-cols-3">
+        {/* Tactical Board (Largest portion) */}
+        <div className="xl:col-span-2 space-y-4">
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#183D2B] shadow-elevated ring-1 ring-foreground/10 select-none p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-white/85 text-xs font-medium">
+              <span className="bg-black/40 px-2.5 py-1 rounded-md backdrop-blur-sm">
+                Skenario: {activeScenario?.name}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs bg-black/40 text-white border-white/20 hover:bg-black/60"
+                  onClick={handleToggleBall}
+                >
+                  Bola: {doc.ball.visible ? "Aktif" : "Nonaktif"}
+                </Button>
+              </div>
+            </div>
+
+            {/* Simulated Pitch Grid & Markers */}
+            <div className="relative flex-1 flex items-center justify-center border border-[#8CB99A]/30 rounded-xl my-3">
+              <div className="absolute inset-0 flex items-center justify-center opacity-20">
+                <div className="w-full h-px bg-[#8CB99A]" />
+                <div className="absolute h-full w-px bg-[#8CB99A]" />
+                <div className="absolute h-32 w-32 rounded-full border border-[#8CB99A]" />
+              </div>
+
+              {/* Ball Marker */}
+              {doc.ball.visible && (
+                <div
+                  style={{ left: `${doc.ball.position.x}%`, top: `${doc.ball.position.y}%` }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-white ring-2 ring-black flex items-center justify-center text-[10px] font-bold text-black shadow-lg"
+                >
+                  ⚽
+                </div>
+              )}
+
+              {/* Pitch central helper message */}
+              <div className="text-center text-white/60 text-sm pointer-events-none">
+                <p className="font-medium">Tactical Board Active</p>
+                <p className="text-xs opacity-75">Gunakan panel instruksi & pengaturan di samping untuk menyusun taktik.</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-white/60 text-xs">
+              <span>Schema Version: {doc.schemaVersion}</span>
+              <span>Orientasi: {doc.metadata.orientation}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Side Panel: Instructions & Settings */}
+        <div className="space-y-6">
+          <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-4">
+            <h2 className="font-semibold text-section">Instruksi Taktik</h2>
+            <div className="space-y-2">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const target = e.currentTarget;
+                  const input = target.elements.namedItem("instructionText") as HTMLInputElement;
+                  if (input && input.value) {
+                    handleAddInstruction(input.value);
+                    input.value = "";
+                  }
+                }}
+                className="flex gap-2"
+              >
+                <Input name="instructionText" placeholder="Tambah instruksi (mis. Pressing ketat)..." required />
+                <Button type="submit" size="sm">Tambah</Button>
+              </form>
+            </div>
+
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {doc.instructions.length === 0 ? (
+                <p className="text-xs text-muted-foreground italic">Belum ada instruksi taktik ditambahkan.</p>
+              ) : (
+                doc.instructions.map((ins, idx) => (
+                  <div key={ins.id} className="flex items-center justify-between rounded-xl bg-surface p-3 text-xs">
+                    <div>
+                      <Badge variant="outline" className="mr-2 text-[10px]">{ins.target}</Badge>
+                      <span>{ins.text}</span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-destructive hover:text-destructive"
+                      onClick={() => handleRemoveInstruction(idx)}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+
+          <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-4">
+            <h2 className="font-semibold text-section">Pengaturan Skenario</h2>
+            <div className="space-y-3 text-xs text-muted-foreground">
+              <p>Skenario aktif: <strong className="text-foreground">{activeScenario?.name}</strong></p>
+              <p>Total skenario dalam taktik ini: <strong className="text-foreground">{tactic.scenarios.length}</strong></p>
+              <p>Jumlah pemain skuad terhubung: <strong className="text-foreground">{squad.length}</strong></p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

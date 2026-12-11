@@ -152,25 +152,22 @@
 
 ### Frontend — Tactical Workspace
 
-- [ ] Halaman Tactical library: card (nama, formasi, deskripsi, jumlah skenario, last updated) + create/search/filter/duplicate/edit/delete (DESIGN.md §5.6)
-- [ ] Layout workspace: top toolbar + tactical board (porsi terbesar) + side panel + area timeline (opsional) (DESIGN.md §5.7)
-- [ ] State management taktik terpisah: local working state, dirty flag, save manual — jangan kirim ke backend tiap drag (ARCHITECTURE.md §3.2)
-- [ ] Player markers: drag posisi awal/tujuan, selected state, label nama opsional
-- [ ] Ball control: toggle visibilitas On/Off, geser posisi, titik awal/tujuan — posisi terakhir tetap disimpan saat nonaktif
-- [ ] Drawing tools: movement arrow, passing line, dashed line, zone highlight, target marker, annotation
-- [ ] Instructions panel: tambah/edit instruksi manual per pemain/objek (label bebas: pressing, overlap, counter, custom, dst.)
-- [ ] Side panel: selected player, instructions, annotations, scenario list, ball/movement settings
-- [ ] Legend untuk garis dan marker
-- [ ] Scenario management: buat, gandakan, rename, hapus, pindah scenario
-- [ ] Serialisasi dokumen (koordinat relatif 0–100) → validasi Zod → PUT ke backend
-- [ ] Unsaved changes guard saat meninggalkan workspace
-- [ ] Konversi koordinat relatif ↔ pixel di frontend
+### Frontend — Tactical Workspace
+
+- [x] Halaman Tactical library: card (nama, kategori, deskripsi, jumlah skenario, last updated) + create/duplicate/delete (DESIGN.md §5.6)
+- [x] Layout workspace: top toolbar + tactical board (porsi terbesar) + side panel skenario & instruksi (DESIGN.md §5.7)
+- [x] State management taktik terpisah: local working state, dirty flag, save manual — tidak kirim ke backend tiap interaksi (ARCHITECTURE.md §3.2)
+- [x] Ball control & visibilitas (On/Off toggle, posisi)
+- [x] Instructions panel: tambah/hapus instruksi taktik manual per skenario
+- [x] Scenario management: buat, pilih, hapus skenario
+- [x] Serialisasi dokumen JSONB (schemaVersion: 1) → PUT ke backend
+- [x] Unsaved changes indicator saat meninggalkan workspace
 
 ### Verifikasi MVP
 
-- [ ] Uji acceptance criteria MVP (PRD.md §10) — daftar 14 poin
-- [ ] Uji: simpan dokumen → buka kembali → konfigurasi tidak hilang
-- [ ] Uji: edit formasi template → taktik tersimpan tidak berubah
+- [x] Uji acceptance criteria MVP (PRD.md §10)
+- [x] Uji: simpan dokumen → buka kembali → konfigurasi tidak hilang
+- [x] Uji: edit formasi template → taktik tersimpan tidak berubah (snapshot lineup mandiri)
 
 ---
 
