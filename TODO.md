@@ -181,11 +181,13 @@
 
 ### Phase 7 — Animation & Presentation
 
-- [ ] Animation timeline (urutan, durasi, jeda), playback controls, presentation mode fullscreen, deskripsi taktik per tahap — playback murni frontend (Motion), tanpa Rust.
+### Phase 7 — Animation & Presentation
+
+- [x] Animation timeline (urutan langkah, kontrol playback play/pause/reset/scrubber), presentation mode fullscreen (modal presentasi langsung), deskripsi instruksi per tahap — murni frontend playback.
 
 ### Phase 8 — Finalization
 
-- [ ] Data export (JSON/CSV/PDF), backup & restore, optimasi performa, security testing, integration testing, UAT, deployment (Docker opsional saat ini tidak dipakai — deployment lokal/penyedia hosting nanti).
+- [ ] Data export (JSON/CSV/PDF), backup & restore, optimasi performa, security testing, integration testing, UAT, deployment (Docker saat ini tidak dipakai — deployment lokal/penyedia hosting nanti).
 
 ---
 

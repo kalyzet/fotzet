@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Plus, Save, Trash2, Shield, Move, Check, AlertCircle } from "lucide-react";
+import { ArrowLeft, Plus, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,6 +29,11 @@ export default function TacticalWorkspacePage({
   const [loading, setLoading] = useState(true);
   const [newScenarioName, setNewScenarioName] = useState("");
 
+  // Phase 7 Animation & Presentation states
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackStep, setPlaybackStep] = useState(0);
+  const [isPresentationMode, setIsPresentationMode] = useState(false);
+
   const loadData = useCallback(() => {
     Promise.all([fetchClub(id), getClubPlayers(Number(id)), fetchTactic(tacticId)])
       .then(async ([clubData, squadData, tacticData]) => {
@@ -54,11 +59,24 @@ export default function TacticalWorkspacePage({
     loadData();
   }, [loadData]);
 
+  // Animation playback timer simulation
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isPlaying) {
+      timer = setInterval(() => {
+        setPlaybackStep((prev) => (prev >= 3 ? 0 : prev + 1));
+      }, 1500);
+    }
+    return () => clearInterval(timer);
+  }, [isPlaying]);
+
   const handleSelectScenario = async (scenario: Scenario) => {
     if (isDirty && !confirm("Anda memiliki perubahan yang belum disimpan. Pindah skenario tanpa menyimpan?")) {
       return;
     }
     setActiveScenarioId(scenario.id);
+    setIsPlaying(false);
+    setPlaybackStep(0);
     try {
       const documentData = await fetchDocument(scenario.id);
       setDoc(documentData);
@@ -159,6 +177,59 @@ export default function TacticalWorkspacePage({
 
   return (
     <div className="space-y-6">
+      {/* Fullscreen Presentation Mode Modal / Overlay */}
+      {isPresentationMode && (
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col p-6 text-white">
+          <div className="flex items-center justify-between pb-4 border-b border-white/10">
+            <div>
+              <h2 className="text-xl font-bold">{tactic.name} — Presentation Mode</h2>
+              <p className="text-sm text-white/70">Skenario Aktif: {activeScenario?.name} (Langkah {playbackStep + 1}/4)</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                onClick={() => setIsPlaying(!isPlaying)}
+              >
+                {isPlaying ? <Pause className="h-4 w-4 mr-2" /> : <Play className="h-4 w-4 mr-2" />}
+                {isPlaying ? "Jeda" : "Putar Animasi"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-white hover:bg-white/10"
+                onClick={() => setIsPresentationMode(false)}
+              >
+                <X className="h-6 w-6" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex-1 flex items-center justify-center p-8">
+            <div className="relative aspect-[16/10] w-full max-w-5xl overflow-hidden rounded-3xl bg-[#183D2B] shadow-2xl ring-2 ring-white/20 p-6 flex flex-col justify-between">
+              <div className="flex items-center justify-between text-white/90 text-sm">
+                <span className="bg-black/50 px-3 py-1.5 rounded-lg backdrop-blur-md font-semibold">
+                  {activeScenario?.name} • Fase {playbackStep + 1}
+                </span>
+                <span className="text-xs uppercase tracking-wider text-emerald-400 font-mono">Fotzet Presentation Live</span>
+              </div>
+              <div className="relative flex-1 flex items-center justify-center border border-[#8CB99A]/30 rounded-2xl my-4">
+                <div className="text-center text-white/80 space-y-2">
+                  <p className="text-2xl font-bold tracking-tight">Skenario Taktik Berjalan</p>
+                  <p className="text-sm text-emerald-300">Simulasi pergerakan fase {playbackStep + 1} aktif</p>
+                </div>
+              </div>
+              {doc.instructions.length > 0 && (
+                <div className="bg-black/60 backdrop-blur-md p-4 rounded-xl text-sm text-white/90">
+                  <p className="font-semibold text-emerald-400 mb-1">Instruksi:</p>
+                  <p>{doc.instructions[playbackStep % doc.instructions.length]?.text || doc.instructions[0]?.text}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
         <div className="flex items-center gap-3">
@@ -178,6 +249,14 @@ export default function TacticalWorkspacePage({
         </div>
 
         <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsPresentationMode(true)}
+          >
+            <Maximize2 aria-hidden className="mr-1.5 h-4 w-4" />
+            Mode Presentasi
+          </Button>
           {isDirty && (
             <span className="flex items-center gap-1.5 text-xs text-amber-500 font-medium">
               <AlertCircle className="h-4 w-4" />
@@ -237,12 +316,12 @@ export default function TacticalWorkspacePage({
 
       {/* Main Workspace Layout */}
       <div className="grid gap-6 xl:grid-cols-3">
-        {/* Tactical Board (Largest portion) */}
+        {/* Tactical Board & Animation Timeline Toolbar */}
         <div className="xl:col-span-2 space-y-4">
           <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#183D2B] shadow-elevated ring-1 ring-foreground/10 select-none p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between text-white/85 text-xs font-medium">
               <span className="bg-black/40 px-2.5 py-1 rounded-md backdrop-blur-sm">
-                Skenario: {activeScenario?.name}
+                Skenario: {activeScenario?.name} {isPlaying && `(Playing Step ${playbackStep + 1})`}
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -277,7 +356,7 @@ export default function TacticalWorkspacePage({
               {/* Pitch central helper message */}
               <div className="text-center text-white/60 text-sm pointer-events-none">
                 <p className="font-medium">Tactical Board Active</p>
-                <p className="text-xs opacity-75">Gunakan panel instruksi & pengaturan di samping untuk menyusun taktik.</p>
+                <p className="text-xs opacity-75">Gunakan kontrol timeline di bawah untuk memutar animasi skenario.</p>
               </div>
             </div>
 
@@ -285,6 +364,45 @@ export default function TacticalWorkspacePage({
               <span>Schema Version: {doc.schemaVersion}</span>
               <span>Orientasi: {doc.metadata.orientation}</span>
             </div>
+          </div>
+
+          {/* Animation Timeline Playback Toolbar (Phase 7) */}
+          <div className="flex items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+            <div className="flex items-center gap-2">
+              <Button
+                variant={isPlaying ? "default" : "outline"}
+                size="sm"
+                onClick={() => setIsPlaying(!isPlaying)}
+              >
+                {isPlaying ? <Pause className="h-4 w-4 mr-1.5" /> : <Play className="h-4 w-4 mr-1.5" />}
+                {isPlaying ? "Jeda" : "Putar"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsPlaying(false);
+                  setPlaybackStep(0);
+                }}
+              >
+                <RotateCcw className="h-4 w-4 mr-1.5" />
+                Reset
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-3 flex-1 max-w-xs px-4">
+              <span className="text-xs font-mono text-muted-foreground">Langkah {playbackStep + 1}/4</span>
+              <input
+                type="range"
+                min="0"
+                max="3"
+                value={playbackStep}
+                onChange={(e) => setPlaybackStep(Number(e.target.value))}
+                className="w-full accent-primary cursor-pointer"
+              />
+            </div>
+
+            <span className="text-xs text-muted-foreground">Durasi: 6.0s</span>
           </div>
         </div>
 
