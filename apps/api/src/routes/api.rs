@@ -58,5 +58,6 @@ pub fn routes(route: &mut Router) {
         route.delete("/api/v1/tactical_scenarios/{tactical_scenario}", tactics::destroy_scenario);
         route.get("/api/v1/tactical_scenarios/{tactical_scenario}/document", tactics::get_document);
         route.put("/api/v1/tactical_scenarios/{tactical_scenario}/document", tactics::update_document);
+        route.post("/api/v1/tactical_scenarios/{tactical_scenario}/analyze", tactics::analyze);
     });
 }

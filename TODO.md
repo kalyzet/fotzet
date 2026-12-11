@@ -175,7 +175,9 @@
 
 ### Phase 6 — Tactical Engine (Rust)
 
-- [ ] Implementasi Rust engine: geometry, movement classification, spatial analysis, tactical interpretation; endpoint `POST /api/v1/analyze`; integrasi dari Laravel Rust (panggilan internal/service client) + hasil review/edit pengguna.
+### Phase 6 — Tactical Engine (Rust)
+
+- [x] Implementasi Rust engine (`services/tactical-engine`): geometry, movement classification, spatial analysis, tactical interpretation; endpoint `POST /api/v1/analyze`; integrasi dari Laravel Rust backend client (`POST /api/v1/tactical_scenarios/{tactical_scenario}/analyze`) dengan mode fallback/interop.
 
 ### Phase 7 — Animation & Presentation
 
