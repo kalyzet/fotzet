@@ -62,6 +62,21 @@ export async function getClubSquad(clubId: number): Promise<ClubPlayer[]> {
   return apiFetch<ClubPlayer[]>(`/api/v1/clubs/${clubId}/players`);
 }
 
+export async function getClubPlayers(clubId: number): Promise<Player[]> {
+  const [squad, allPlayers] = await Promise.all([getClubSquad(clubId), getPlayers()]);
+  const playerMap = new Map(allPlayers.map((p) => [p.id, p]));
+  return squad
+    .map((cp) => {
+      const p = playerMap.get(cp.player_id);
+      if (!p) return null;
+      return {
+        ...p,
+        jersey_number: cp.jersey_number,
+      };
+    })
+    .filter(Boolean) as Player[];
+}
+
 export async function addPlayerToSquad(
   clubId: number,
   data: AddPlayerToSquadInput

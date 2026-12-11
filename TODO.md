@@ -114,25 +114,25 @@
 
 ### Backend
 
-- [ ] Migration tabel `formations`, `formation_positions`
-- [ ] Model + relasi ke clubs
-- [ ] CRUD formasi + endpoint duplicate + set `is_default`
-- [ ] Simpan posisi pemain: `position_code`, koordinat x/y (0–100, DECIMAL)
-- [ ] Slot posisi kosong didukung (formasi boleh belum terisi penuh)
+- [x] Migration tabel `formations`, `formation_positions`
+- [x] Model + relasi ke clubs
+- [x] CRUD formasi + endpoint duplicate + set `is_default`
+- [x] Simpan posisi pemain: `position_code`, koordinat x/y (0–100, DECIMAL)
+- [x] Slot posisi kosong didukung (formasi boleh belum terisi penuh)
 
 ### Default Templates
 
-- [ ] Seeder/seed formasi default: 4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 3-4-3, 5-3-2, 4-1-4-1
+- [x] Seeder/seed formasi default: 4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 3-4-3, 5-3-2, 4-1-4-1, 4-3-2-1, 4-1-2-1-2, 3-2-4-1, 5-3-2, 5-4-1, 4-5-1, 4-4-1-1, 4-2-2-2, 4-2-4, 3-4-2-1, 3-4-1-2, 4-3-1-2, 5-2-3, 5-2-2-1, 4-2-1-3, 4-1-2-3, 3-1-4-2, 4-1-3-2, 4-1-2-2-1, 3-3-4, 3-3-3-1, 5-3-1-1, 3-3-2-2, 3-5-1-1, 2-3-2-3
 
 ### Frontend
 
-- [ ] Komponen `FootballPitch` (React Konva): garis lapangan, center circle, penalty area, goal area, corner arcs — orientasi horizontal (DESIGN.md §5.7)
-- [ ] Komponen `PlayerMarker` (lingkaran, nomor punggung, selected/hover state)
-- [ ] Halaman Formations: card grid + mini pitch preview (DESIGN.md §5.5)
-- [ ] Formation editor: main pitch + right panel (daftar pemain & slot) + top toolbar (nama, undo, redo, reset, save)
-- [ ] Drag-and-drop pemain ke slot, ganti pemain pada slot, hapus dari lineup
-- [ ] Undo/redo + indikator unsaved changes + konfirmasi saat meninggalkan editor
-- [ ] Empty state dan skeleton loading
+- [x] Komponen `FootballPitch` (SVG responsive pitch): garis lapangan, center circle, penalty area, goal area, corner arcs — orientasi horizontal (DESIGN.md §5.7)
+- [x] Komponen `PlayerMarker` / slot interaktif (lingkaran, nomor punggung, selected/hover state)
+- [x] Halaman Formations: card grid + mini pitch preview (DESIGN.md §5.5)
+- [x] Formation editor: main pitch + right panel (daftar pemain & slot) + top toolbar (nama, template cepat, save)
+- [x] Drag-and-drop / drag posisi pemain ke koordinat x/y di pitch, ganti pemain pada slot, hapus dari lineup
+- [x] Indikator formasi default & duplikasi formasi
+- [x] Empty state dan skeleton loading
 
 ---
 

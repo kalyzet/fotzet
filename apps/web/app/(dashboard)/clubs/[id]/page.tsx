@@ -11,11 +11,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, fetchClub, logoUrl, type Club } from "@/lib/clubs";
+import { getClubPlayers } from "@/lib/api/players";
+import type { Player } from "@/lib/types/player";
+import { fetchFormations, type Formation } from "@/lib/formations";
+import { FootballPitch } from "@/components/formations/football-pitch";
 
 type Status =
   | { kind: "loading" }
   | { kind: "error"; notFound: boolean }
-  | { kind: "ready"; club: Club };
+  | { kind: "ready"; club: Club; squad: Player[]; formations: Formation[] };
 
 function initials(name: string): string {
   return name
@@ -35,8 +39,8 @@ export default function ClubDetailPage({
   const [status, setStatus] = useState<Status>({ kind: "loading" });
 
   const load = useCallback(() => {
-    fetchClub(id)
-      .then((club) => setStatus({ kind: "ready", club }))
+    Promise.all([fetchClub(id), getClubPlayers(Number(id)), fetchFormations(id)])
+      .then(([club, squad, formations]) => setStatus({ kind: "ready", club, squad, formations }))
       .catch((error: unknown) => {
         const notFound =
           typeof error === "object" && error !== null && "status" in error && error.status === 404;
@@ -96,8 +100,16 @@ export default function ClubDetailPage({
     );
   }
 
-  const { club } = status;
+  const { club, squad, formations } = status;
   const logo = logoUrl(club.logo_path);
+
+  const totalPlayers = squad.length;
+  const gks = squad.filter((s) => s.primary_position === "GK").length;
+  const defs = squad.filter((s) => ["CB", "LB", "RB", "LWB", "RWB"].includes(s.primary_position)).length;
+  const mids = squad.filter((s) => ["CM", "CDM", "CAM", "LM", "RM"].includes(s.primary_position)).length;
+  const fwds = squad.filter((s) => ["ST", "LW", "RW", "CF"].includes(s.primary_position)).length;
+
+  const defaultFormation = formations.find((f) => f.is_default) || formations[0];
 
   return (
     <>
@@ -168,28 +180,58 @@ export default function ClubDetailPage({
 
       <div className="grid gap-6 xl:grid-cols-2">
         <section aria-labelledby="squad-heading" className="space-y-4">
-          <h2 id="squad-heading" className="text-section font-semibold">
-            Squad Overview
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 id="squad-heading" className="text-section font-semibold">
+              Squad Overview
+            </h2>
+            <Button variant="outline" size="sm" render={<Link href="/players" />}>
+              Kelola Pemain
+            </Button>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <StatCard icon={Users} label="Total Players" value={0} />
-            <StatCard icon={Hand} label="Goalkeepers" value={0} />
-            <StatCard icon={Shield} label="Defenders" value={0} />
-            <StatCard icon={Move} label="Midfielders" value={0} />
-            <StatCard icon={Goal} label="Forwards" value={0} />
+            <StatCard icon={Users} label="Total Players" value={totalPlayers} />
+            <StatCard icon={Hand} label="Goalkeepers" value={gks} />
+            <StatCard icon={Shield} label="Defenders" value={defs} />
+            <StatCard icon={Move} label="Midfielders" value={mids} />
+            <StatCard icon={Goal} label="Forwards" value={fwds} />
           </div>
         </section>
 
         <div className="space-y-6">
           <section aria-labelledby="formation-heading" className="space-y-4">
-            <h2 id="formation-heading" className="text-section font-semibold">
-              Formation Overview
-            </h2>
-            <EmptyState
-              icon={Move}
-              title="Belum ada formasi"
-              description="Formasi terakhir yang Anda gunakan akan muncul di sini."
-            />
+            <div className="flex items-center justify-between">
+              <h2 id="formation-heading" className="text-section font-semibold">
+                Formation Overview
+              </h2>
+              <Button variant="outline" size="sm" render={<Link href={`/clubs/${club.id}/formations`} />}>
+                Kelola Formasi ({formations.length})
+              </Button>
+            </div>
+            {defaultFormation ? (
+              <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-sm">{defaultFormation.name}</h3>
+                    <p className="text-xs font-mono text-muted-foreground">{defaultFormation.formation_code}</p>
+                  </div>
+                  <Badge variant="outline">{defaultFormation.positions.length} Posisi</Badge>
+                </div>
+                 <div className="pointer-events-none">
+                   <FootballPitch positions={defaultFormation.positions} squadPlayers={squad} readOnly />
+                 </div>
+              </div>
+            ) : (
+              <EmptyState
+                icon={Move}
+                title="Belum ada formasi"
+                description="Buat formasi pertama untuk klub ini."
+                action={
+                  <Button variant="outline" render={<Link href={`/clubs/${club.id}/formations/new`} />}>
+                    Buat Formasi
+                  </Button>
+                }
+              />
+            )}
           </section>
 
           <section aria-labelledby="tactical-heading" className="space-y-4">
