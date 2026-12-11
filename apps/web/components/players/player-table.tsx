@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import {
   Table,
@@ -20,7 +19,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PlayerAvatar } from './player-avatar';
 import type { Player } from '@/lib/types/player';
-import { POSITIONS } from '@/lib/types/player';
 
 interface PlayerTableProps {
   players: Player[];
@@ -30,10 +28,6 @@ interface PlayerTableProps {
 }
 
 export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTableProps) {
-  const getPositionLabel = (value: string) => {
-    return POSITIONS.find((p) => p.value === value)?.label || value;
-  };
-
   const calculateAge = (dateOfBirth: string | null) => {
     if (!dateOfBirth) return '-';
     const today = new Date();
@@ -52,11 +46,11 @@ export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTab
         <TableHeader>
           <TableRow>
             <TableHead>Player</TableHead>
+            <TableHead>Number</TableHead>
             <TableHead>Position</TableHead>
             <TableHead>Age</TableHead>
-            <TableHead>Height</TableHead>
-            <TableHead>Weight</TableHead>
             <TableHead>Preferred Foot</TableHead>
+            <TableHead>Status</TableHead>
             <TableHead className="w-[70px]"></TableHead>
           </TableRow>
         </TableHeader>
@@ -86,6 +80,9 @@ export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTab
                     </div>
                   </div>
                 </TableCell>
+                <TableCell className="font-mono text-muted-foreground">
+                  {player.jersey_number ?? '-'}
+                </TableCell>
                 <TableCell>
                   <Badge variant="secondary" className="font-mono">
                     {player.primary_position}
@@ -94,17 +91,20 @@ export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTab
                 <TableCell className="text-muted-foreground">
                   {calculateAge(player.date_of_birth)}
                 </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {player.height_cm ? `${player.height_cm} cm` : '-'}
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {player.weight_kg ? `${player.weight_kg} kg` : '-'}
-                </TableCell>
                 <TableCell>
                   {player.preferred_foot ? (
                     <span className="capitalize text-muted-foreground">
                       {player.preferred_foot}
                     </span>
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {player.status === 'active' ? (
+                    <Badge variant="default">Active</Badge>
+                  ) : player.status === 'free' ? (
+                    <Badge variant="outline">Free Agent</Badge>
                   ) : (
                     <span className="text-muted-foreground">-</span>
                   )}

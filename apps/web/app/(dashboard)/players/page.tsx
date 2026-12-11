@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { Plus, Search, Filter, Users } from 'lucide-react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Plus, Search, Filter, Users, ArrowRightLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,13 +32,16 @@ import { TransferDialog } from '@/components/players/transfer-dialog';
 import { POSITIONS, type Player } from '@/lib/types/player';
 import type { TransferPlayerSchema } from '@/lib/validations/player';
 import { getPlayers, createPlayer, updatePlayer, deletePlayer, transferPlayer as transferPlayerAPI } from '@/lib/api/players';
+import { fetchClubs, type Club } from '@/lib/clubs';
 import type { CreatePlayerSchema } from '@/lib/validations/player';
 
 export default function PlayersPage() {
   const [players, setPlayers] = useState<Player[]>([]);
+  const [clubs, setClubs] = useState<Club[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [positionFilter, setPositionFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   
   // Form dialog state
   const [formOpen, setFormOpen] = useState(false);
@@ -59,25 +62,32 @@ export default function PlayersPage() {
   const [playerToDelete, setPlayerToDelete] = useState<Player | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Fetch players on mount
-  useEffect(() => {
-    loadPlayers();
+  const loadPlayers = useCallback(() => {
+    getPlayers()
+      .then((data) => {
+        setPlayers(data);
+        setIsLoading(false);
+      })
+      .catch((error) => {
+        console.error('Failed to load players:', error);
+        toast.error('Failed to load players', {
+          description: error instanceof Error ? error.message : 'Please try again',
+        });
+        setIsLoading(false);
+      });
   }, []);
 
-  const loadPlayers = async () => {
-    try {
-      setIsLoading(true);
-      const data = await getPlayers();
-      setPlayers(data);
-    } catch (error) {
-      console.error('Failed to load players:', error);
-      toast.error('Failed to load players', {
-        description: error instanceof Error ? error.message : 'Please try again',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const loadClubs = useCallback(() => {
+    fetchClubs()
+      .then((data) => setClubs(data))
+      .catch(() => setClubs([]));
+  }, []);
+
+  // Fetch players & clubs on mount
+  useEffect(() => {
+    loadPlayers();
+    loadClubs();
+  }, [loadPlayers, loadClubs]);
 
   // Filter and search players
   const filteredPlayers = useMemo(() => {
@@ -87,9 +97,11 @@ export default function PlayersPage() {
         .includes(searchQuery.toLowerCase());
       const matchesPosition =
         positionFilter === 'all' || player.primary_position === positionFilter;
-      return matchesSearch && matchesPosition;
+      const matchesStatus =
+        statusFilter === 'all' || player.status === statusFilter;
+      return matchesSearch && matchesPosition && matchesStatus;
     });
-  }, [players, searchQuery, positionFilter]);
+  }, [players, searchQuery, positionFilter, statusFilter]);
 
   const handleAddPlayer = () => {
     setEditingPlayer(null);
@@ -127,6 +139,11 @@ export default function PlayersPage() {
     }
   };
 
+  const handleToolbarTransfer = () => {
+    setTransferPlayer(null);
+    setTransferOpen(true);
+  };
+
   const handleTransferSubmit = async (playerId: number, data: TransferPlayerSchema) => {
     try {
       setIsTransferring(true);
@@ -134,7 +151,7 @@ export default function PlayersPage() {
       toast.success('Player transferred', {
         description: 'Player has been transferred successfully',
       });
-      await loadPlayers(); // Reload to get updated data
+      loadPlayers();
       setTransferOpen(false);
       setTransferPlayer(null);
     } catch (error) {
@@ -152,17 +169,16 @@ export default function PlayersPage() {
       setIsSubmitting(true);
       if (editingPlayer) {
         const updated = await updatePlayer(editingPlayer.id, data);
-        setPlayers(players.map((p) => (p.id === updated.id ? updated : p)));
         toast.success('Player updated', {
           description: `${updated.name} has been updated successfully`,
         });
       } else {
         const created = await createPlayer(data);
-        setPlayers([...players, created]);
         toast.success('Player created', {
           description: `${created.name} has been added successfully`,
         });
       }
+      loadPlayers();
       setFormOpen(false);
       setEditingPlayer(null);
     } catch (error) {
@@ -181,10 +197,10 @@ export default function PlayersPage() {
     try {
       setIsDeleting(true);
       await deletePlayer(playerToDelete.id);
-      setPlayers(players.filter((p) => p.id !== playerToDelete.id));
       toast.success('Player deleted', {
         description: `${playerToDelete.name} has been removed`,
       });
+      loadPlayers();
       setDeleteDialogOpen(false);
       setPlayerToDelete(null);
     } catch (error) {
@@ -240,6 +256,27 @@ export default function PlayersPage() {
               ))}
             </SelectContent>
           </Select>
+
+          <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value || 'all')}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Filter status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="free">Free Agent</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Button
+            variant="outline"
+            className="ml-auto"
+            onClick={handleToolbarTransfer}
+            disabled={players.length === 0}
+          >
+            <ArrowRightLeft className="h-4 w-4" />
+            Transfer Player
+          </Button>
         </div>
       )}
 
@@ -283,6 +320,7 @@ export default function PlayersPage() {
       {/* Player Detail Sheet */}
       <PlayerDetailSheet
         player={selectedPlayer}
+        clubs={clubs}
         open={detailOpen}
         onOpenChange={setDetailOpen}
         onEdit={handleEditFromDetail}
@@ -292,11 +330,12 @@ export default function PlayersPage() {
       {/* Transfer Dialog */}
       <TransferDialog
         player={transferPlayer}
+        players={players}
         open={transferOpen}
         onOpenChange={setTransferOpen}
         onSubmit={handleTransferSubmit}
         isLoading={isTransferring}
-        clubs={[]} // TODO: Load clubs from API
+        clubs={clubs}
       />
 
       {/* Delete Confirmation Dialog */}

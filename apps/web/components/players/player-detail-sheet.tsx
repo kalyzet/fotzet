@@ -1,6 +1,7 @@
 'use client';
 
-import { Calendar, Ruler, Weight, Footprints, MapPin, ArrowRightLeft } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Calendar, Ruler, Weight, Footprints, MapPin, ArrowRightLeft, History } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -12,11 +13,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { PlayerAvatar } from './player-avatar';
-import type { Player } from '@/lib/types/player';
+import type { Player, PlayerTransfer } from '@/lib/types/player';
 import { POSITIONS } from '@/lib/types/player';
+import type { Club } from '@/lib/clubs';
+import { getPlayerTransferHistory } from '@/lib/api/players';
 
 interface PlayerDetailSheetProps {
   player: Player | null;
+  clubs?: Club[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onEdit?: () => void;
@@ -25,12 +29,31 @@ interface PlayerDetailSheetProps {
 
 export function PlayerDetailSheet({
   player,
+  clubs = [],
   open,
   onOpenChange,
   onEdit,
   onTransfer,
 }: PlayerDetailSheetProps) {
+  const [history, setHistory] = useState<{ playerId: number; rows: PlayerTransfer[] } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!open || !player) return;
+    getPlayerTransferHistory(player.id)
+      .then((rows) => setHistory({ playerId: player.id, rows }))
+      .catch(() => setHistory({ playerId: player.id, rows: [] }));
+  }, [open, player]);
+
   if (!player) return null;
+
+  const historyRows = history && history.playerId === player.id ? history.rows : null;
+
+  const clubName = (clubId: number | null) => {
+    if (!clubId) return 'Tanpa klub';
+    return clubs.find((club) => club.id === clubId)?.name ?? `Klub #${clubId}`;
+  };
 
   const getPositionLabel = (value: string) => {
     return POSITIONS.find((p) => p.value === value)?.label || value;
@@ -185,6 +208,42 @@ export function PlayerDetailSheet({
               </div>
             </>
           )}
+
+          <Separator />
+
+          {/* Transfer History */}
+          <div>
+            <h4 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+              <History className="h-4 w-4" />
+              Transfer History
+            </h4>
+            {historyRows === null ? (
+              <p className="text-sm text-muted-foreground">Memuat riwayat...</p>
+            ) : historyRows.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Belum ada transfer</p>
+            ) : (
+              <div className="space-y-3">
+                {historyRows.map((transfer) => (
+                  <div
+                    key={transfer.id}
+                    className="rounded-lg border border-border p-3 text-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium">
+                        {clubName(transfer.from_club_id)} → {clubName(transfer.to_club_id)}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDate(transfer.transferred_at)}
+                      </span>
+                    </div>
+                    {transfer.notes && (
+                      <p className="mt-1 text-xs text-muted-foreground">{transfer.notes}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <Separator />
 

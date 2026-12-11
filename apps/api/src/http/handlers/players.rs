@@ -3,9 +3,20 @@ use laravel::http::{Created, NoContent, UploadedFile};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::storage;
+use laravel::time::civil::Date;
 use laravel::validation::Valid;
 
-use crate::models::{Player, PlayerPolicy, User};
+use crate::models::{ClubPlayer, Player, PlayerPolicy, User};
+
+/// Baris daftar pemain: data pemain + keanggotaan klub aktifnya (jika ada).
+#[derive(serde::Serialize)]
+pub struct PlayerListItem {
+    #[serde(flatten)]
+    pub player: Player,
+    pub jersey_number: Option<i16>,
+    /// "active" bila pemain berada di satu klub, "free" bila tanpa klub.
+    pub status: String,
+}
 
 #[laravel::input(fills = Player)]
 #[validate(anyone)]
@@ -17,7 +28,7 @@ pub struct StorePlayer {
     #[fill(skip)]
     #[validate(image, max_kilobytes(2048))]
     pub photo: Option<UploadedFile>,
-    pub date_of_birth: Option<String>,
+    pub date_of_birth: Option<Date>,
     #[validate(min_value(100), max_value(250))]
     pub height_cm: Option<i16>,
     #[validate(min_value(30), max_value(150))]
@@ -38,7 +49,7 @@ pub struct UpdatePlayer {
     #[fill(skip)]
     #[validate(image, max_kilobytes(2048))]
     pub photo: Option<UploadedFile>,
-    pub date_of_birth: Option<String>,
+    pub date_of_birth: Option<Date>,
     #[validate(min_value(100), max_value(250))]
     pub height_cm: Option<i16>,
     #[validate(min_value(30), max_value(150))]
@@ -49,16 +60,41 @@ pub struct UpdatePlayer {
     pub attributes: Option<serde_json::Value>,
 }
 
-pub async fn index(
-    Authenticated(user): Authenticated<User>,
-) -> laravel::Result<Json<Vec<Player>>> {
+pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Vec<PlayerListItem>>> {
     let players = Player::query()
         .filter(Player::user_id.eq(user.id))
         .order_by(Player::name.asc())
         .get()
         .await?;
 
-    Ok(Json(players))
+    let player_ids: Vec<u64> = players.iter().map(|p| p.id).collect();
+
+    let memberships = if player_ids.is_empty() {
+        vec![]
+    } else {
+        ClubPlayer::query()
+            .filter(ClubPlayer::player_id.is_in(player_ids) & ClubPlayer::status.eq("active"))
+            .get()
+            .await?
+    };
+
+    let items = players
+        .into_iter()
+        .map(|player| {
+            let membership = memberships.iter().find(|m| m.player_id == player.id).cloned();
+            PlayerListItem {
+                status: if membership.is_some() {
+                    "active".to_string()
+                } else {
+                    "free".to_string()
+                },
+                jersey_number: membership.as_ref().and_then(|m| m.jersey_number),
+                player,
+            }
+        })
+        .collect();
+
+    Ok(Json(items))
 }
 
 pub async fn store(
@@ -78,10 +114,7 @@ pub async fn store(
     Ok(Created(player))
 }
 
-pub async fn show(
-    Authenticated(user): Authenticated<User>,
-    player: Player,
-) -> laravel::Result<Json<Player>> {
+pub async fn show(Authenticated(user): Authenticated<User>, player: Player) -> laravel::Result<Json<Player>> {
     user.authorize(PlayerPolicy::view, &player).await?;
 
     Ok(Json(player))
@@ -94,10 +127,7 @@ pub async fn update(
 ) -> laravel::Result<Json<Player>> {
     user.authorize(PlayerPolicy::update, &player).await?;
 
-    update!(player {
-        ..&input
-    })
-    .await?;
+    update!(player { ..&input }).await?;
 
     if let Some(photo_file) = input.photo {
         player = save_photo(player, photo_file).await?;
@@ -106,10 +136,7 @@ pub async fn update(
     Ok(Json(player))
 }
 
-pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
-    player: Player,
-) -> laravel::Result<NoContent> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, player: Player) -> laravel::Result<NoContent> {
     user.authorize(PlayerPolicy::delete, &player).await?;
 
     // Delete photo if exists
@@ -129,10 +156,7 @@ async fn save_photo(mut player: Player, photo: UploadedFile) -> laravel::Result<
         storage::disk("public")?.delete(old).await?;
     }
 
-    update!(player {
-        photo_path: Some(path)
-    })
-    .await?;
+    update!(player { photo_path: Some(path) }).await?;
 
     Ok(player)
 }

@@ -51,7 +51,7 @@ export function PlayerFormDialog({
     watch,
     reset,
   } = useForm<CreatePlayerSchema>({
-    resolver: zodResolver(createPlayerSchema) as any,
+    resolver: zodResolver(createPlayerSchema),
     defaultValues: {
       name: '',
       primary_position: '',
@@ -75,7 +75,8 @@ export function PlayerFormDialog({
         date_of_birth: player.date_of_birth || '',
         height_cm: player.height_cm || undefined,
         weight_kg: player.weight_kg || undefined,
-        preferred_foot: (player.preferred_foot as any) || undefined,
+        preferred_foot:
+          PREFERRED_FOOT.find((foot) => foot.value === player.preferred_foot)?.value,
       });
       if (player.photo_path) {
         setPhotoPreview(player.photo_path);
@@ -213,7 +214,7 @@ export function PlayerFormDialog({
               <Input
                 id="height_cm"
                 type="number"
-                {...register('height_cm', { valueAsNumber: true })}
+                {...register('height_cm', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })}
                 placeholder="180"
               />
               {errors.height_cm && (
@@ -227,7 +228,7 @@ export function PlayerFormDialog({
               <Input
                 id="weight_kg"
                 type="number"
-                {...register('weight_kg', { valueAsNumber: true })}
+                {...register('weight_kg', { setValueAs: (v) => (v === '' ? undefined : Number(v)) })}
                 placeholder="75"
               />
               {errors.weight_kg && (
@@ -241,7 +242,12 @@ export function PlayerFormDialog({
             <Label>Preferred Foot</Label>
             <Select
               value={selectedFoot || undefined}
-              onValueChange={(value) => setValue('preferred_foot', value as any)}
+              onValueChange={(value) =>
+                setValue(
+                  'preferred_foot',
+                  PREFERRED_FOOT.find((foot) => foot.value === value)?.value
+                )
+              }
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select preferred foot" />

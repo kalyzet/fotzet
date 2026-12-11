@@ -1,9 +1,9 @@
 use laravel::auth::{Access, policy};
 use laravel::db::Condition;
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::models::User;
+use crate::models::{ClubPlayer, Formation, User};
 
 #[model]
 pub struct Club {
@@ -22,6 +22,12 @@ pub struct Club {
 
     #[belongs_to]
     pub user: BelongsTo<User>,
+
+    #[has_many]
+    pub formations: HasMany<Formation>,
+
+    #[has_many]
+    pub squads: HasMany<ClubPlayer>,
 }
 
 impl Club {

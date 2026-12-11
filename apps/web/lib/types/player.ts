@@ -10,6 +10,8 @@ export interface Player {
   primary_position: string;
   secondary_positions: string[] | null;
   attributes: Record<string, unknown> | null;
+  jersey_number?: number | null;
+  status?: string;
   created_at: string;
   updated_at: string;
 }
@@ -49,7 +51,7 @@ export interface CreatePlayerInput {
   attributes?: Record<string, unknown>;
 }
 
-export interface UpdatePlayerInput extends CreatePlayerInput {}
+export type UpdatePlayerInput = CreatePlayerInput;
 
 export interface AddPlayerToSquadInput {
   player_id: number;

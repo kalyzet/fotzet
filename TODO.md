@@ -69,20 +69,20 @@
 
 ### Backend
 
-- [ ] Migration tabel `clubs` (sesuai ARCHITECTURE.md §5.3)
-- [ ] Model + relasi `user_id` (kepemilikan wajib)
-- [ ] CRUD klub: create, read, update, delete (soft delete)
-- [ ] Upload dan pengelolaan logo klub (secure file upload)
-- [ ] Kategori tim custom (VARCHAR, dibuat pengguna)
-- [ ] Validasi kepemilikan resource di semua endpoint
+- [x] Migration tabel `clubs` (sesuai ARCHITECTURE.md §5.3)
+- [x] Model + relasi `user_id` (kepemilikan wajib)
+- [x] CRUD klub: create, read, update, delete (soft delete)
+- [x] Upload dan pengelolaan logo klub (secure file upload)
+- [x] Kategori tim custom (VARCHAR, dibuat pengguna)
+- [x] Validasi kepemilikan resource di semua endpoint
 
 ### Frontend
 
-- [ ] Halaman Clubs: card grid, search, filter kategori, sorting, action Create Club (DESIGN.md §5.2)
-- [ ] Form create/edit klub (modal atau halaman) — label jelas, validation message dekat input
-- [ ] Club detail workspace: header klub, squad overview, formation overview, tactical overview (DESIGN.md §5.3)
-- [ ] Empty state "Belum ada klub" + error state + skeleton loading
-- [ ] Konfirmasi dialog untuk hapus klub
+- [x] Halaman Clubs: card grid, search, filter kategori, sorting, action Create Club (DESIGN.md §5.2)
+- [x] Form create/edit klub (modal atau halaman) — label jelas, validation message dekat input
+- [x] Club detail workspace: header klub, squad overview, formation overview, tactical overview (DESIGN.md §5.3)
+- [x] Empty state "Belum ada klub" + error state + skeleton loading
+- [x] Konfirmasi dialog untuk hapus klub
 
 ---
 
@@ -90,23 +90,23 @@
 
 ### Backend
 
-- [ ] Migration tabel `players`, `club_players`, `player_transfers`
-- [ ] Model + relasi: players ↔ club_players ↔ clubs, player_transfers
-- [ ] CRUD pemain (identitas global di akun user)
-- [ ] Squad management: tambah/hapus pemain dari klub, jersey number, status keanggotaan
-- [ ] **Aturan:** satu pemain hanya punya satu keanggotaan klub aktif — validasi backend + database constraint
-- [ ] **Aturan:** nomor punggung tidak duplikat dalam satu skuad aktif
-- [ ] Sistem transfer antarklub dalam **satu database transaction** + simpan riwayat transfer
-- [ ] Endpoint: squad (`GET/POST/DELETE /api/v1/clubs/{club}/players`) dan transfer (`POST /api/v1/players/{player}/transfer`, `GET .../transfers`)
+- [x] Migration tabel `players`, `club_players`, `player_transfers`
+- [x] Model + relasi: players ↔ club_players ↔ clubs, player_transfers
+- [x] CRUD pemain (identitas global di akun user)
+- [x] Squad management: tambah/hapus pemain dari klub, jersey number, status keanggotaan
+- [x] **Aturan:** satu pemain hanya punya satu keanggotaan klub aktif — validasi backend + database constraint
+- [x] **Aturan:** nomor punggung tidak duplikat dalam satu skuad aktif
+- [x] Sistem transfer antarklub dalam **satu database transaction** + simpan riwayat transfer
+- [x] Endpoint: squad (`GET/POST/DELETE /api/v1/clubs/{club}/players`) dan transfer (`POST /api/v1/players/{player}/transfer`, `GET .../transfers`)
 
 ### Frontend
 
-- [ ] Halaman Players: toolbar (search, filter posisi/status, Add Player, Transfer Player) + data table (DESIGN.md §5.4)
-- [ ] Kolom tabel: Player, Number, Position, Age, Preferred Foot, Status, Actions
-- [ ] Player profile: info lengkap + riwayat klub/transfer — empty state untuk data belum diisi (bukan data palsu)
-- [ ] Form tambah/edit pemain
-- [ ] Dialog konfirmasi transfer pemain (asal → tujuan)
-- [ ] Halaman/detail riwayat transfer
+- [x] Halaman Players: toolbar (search, filter posisi/status, Add Player, Transfer Player) + data table (DESIGN.md §5.4)
+- [x] Kolom tabel: Player, Number, Position, Age, Preferred Foot, Status, Actions
+- [x] Player profile: info lengkap + riwayat klub/transfer — empty state untuk data belum diisi (bukan data palsu)
+- [x] Form tambah/edit pemain
+- [x] Dialog konfirmasi transfer pemain (asal → tujuan)
+- [x] Halaman/detail riwayat transfer
 
 ---
 

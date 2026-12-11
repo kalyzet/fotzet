@@ -73,10 +73,7 @@ pub async fn store(
     Ok(Created(club))
 }
 
-pub async fn show(
-    Authenticated(user): Authenticated<User>,
-    club: Club,
-) -> laravel::Result<Json<Club>> {
+pub async fn show(Authenticated(user): Authenticated<User>, club: Club) -> laravel::Result<Json<Club>> {
     user.authorize(ClubPolicy::view, &club).await?;
 
     Ok(Json(club))
@@ -89,10 +86,7 @@ pub async fn update(
 ) -> laravel::Result<Json<Club>> {
     user.authorize(ClubPolicy::update, &club).await?;
 
-    update!(club {
-        ..&input
-    })
-    .await?;
+    update!(club { ..&input }).await?;
 
     if let Some(logo) = input.logo {
         club = save_logo(club, logo).await?;
@@ -101,10 +95,7 @@ pub async fn update(
     Ok(Json(club))
 }
 
-pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
-    mut club: Club,
-) -> laravel::Result<NoContent> {
+pub async fn destroy(Authenticated(user): Authenticated<User>, mut club: Club) -> laravel::Result<NoContent> {
     user.authorize(ClubPolicy::delete, &club).await?;
 
     update!(club {
@@ -140,10 +131,7 @@ async fn save_logo(mut club: Club, logo: UploadedFile) -> laravel::Result<Club> 
         storage::disk("public")?.delete(&old).await?;
     }
 
-    update!(club {
-        logo_path: Some(path)
-    })
-    .await?;
+    update!(club { logo_path: Some(path) }).await?;
 
     Ok(club)
 }

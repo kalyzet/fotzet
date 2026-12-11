@@ -26,7 +26,6 @@ import {
 import { transferPlayerSchema, type TransferPlayerSchema } from '@/lib/validations/player';
 import type { Player } from '@/lib/types/player';
 
-// Mock clubs data - replace with actual API call
 interface Club {
   id: number;
   name: string;
@@ -34,6 +33,7 @@ interface Club {
 
 interface TransferDialogProps {
   player: Player | null;
+  players?: Player[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (playerId: number, data: TransferPlayerSchema) => Promise<void>;
@@ -43,12 +43,15 @@ interface TransferDialogProps {
 
 export function TransferDialog({
   player,
+  players = [],
   open,
   onOpenChange,
   onSubmit,
   isLoading = false,
   clubs = [],
 }: TransferDialogProps) {
+  const [pickedPlayerId, setPickedPlayerId] = useState('');
+
   const {
     register,
     handleSubmit,
@@ -57,7 +60,7 @@ export function TransferDialog({
     watch,
     reset,
   } = useForm<TransferPlayerSchema>({
-    resolver: zodResolver(transferPlayerSchema) as any,
+    resolver: zodResolver(transferPlayerSchema),
     defaultValues: {
       from_club_id: 0,
       to_club_id: 0,
@@ -76,15 +79,12 @@ export function TransferDialog({
     }
   }, [open, reset]);
 
-  const onFormSubmit = async (data: TransferPlayerSchema) => {
-    if (!player) return;
-    await onSubmit(player.id, data);
-    if (!isLoading) {
-      onOpenChange(false);
-    }
-  };
+  const targetPlayerId = player?.id ?? (pickedPlayerId ? Number(pickedPlayerId) : 0);
 
-  if (!player) return null;
+  const onFormSubmit = async (data: TransferPlayerSchema) => {
+    if (!targetPlayerId) return;
+    await onSubmit(targetPlayerId, data);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -97,11 +97,35 @@ export function TransferDialog({
             </div>
           </DialogTitle>
           <DialogDescription>
-            Transfer {player.name} to another club
+            Transfer {player?.name ?? 'pemain'} ke klub lain
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
+          {/* Player picker — hanya saat dibuka tanpa pemain terpilih */}
+          {!player && (
+            <div className="space-y-2">
+              <Label>
+                Player <span className="text-danger">*</span>
+              </Label>
+              <Select
+                value={pickedPlayerId || undefined}
+                onValueChange={(value) => setPickedPlayerId(value ?? '')}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Pilih pemain" />
+                </SelectTrigger>
+                <SelectContent>
+                  {players.map((option) => (
+                    <SelectItem key={option.id} value={option.id.toString()}>
+                      {option.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           {/* From Club */}
           <div className="space-y-2">
             <Label>
@@ -164,7 +188,9 @@ export function TransferDialog({
               type="number"
               min="1"
               max="99"
-              {...register('jersey_number', { valueAsNumber: true })}
+              {...register('jersey_number', {
+                setValueAs: (v) => (v === '' ? undefined : Number(v)),
+              })}
               placeholder="e.g. 10"
             />
             {errors.jersey_number && (
@@ -195,7 +221,7 @@ export function TransferDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button type="submit" disabled={isLoading || targetPlayerId === 0}>
               {isLoading ? 'Transferring...' : 'Confirm Transfer'}
             </Button>
           </DialogFooter>

@@ -12,8 +12,8 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("status").length(20).default("active");
             table.timestamps();
             
-            table.index(&["player_id", "status"]);
-            table.index(&["club_id", "jersey_number", "status"]);
+            table.index(["player_id", "status"]);
+            table.index(["club_id", "jersey_number", "status"]);
         })
         .await
 }

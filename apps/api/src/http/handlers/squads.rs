@@ -2,7 +2,7 @@ use laravel::auth::Authenticated;
 use laravel::http::{Created, NoContent};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::Valid;
+use laravel::validation::{Valid, invalid};
 
 use crate::models::{Club, ClubPlayer, ClubPolicy, Player, PlayerPolicy, User};
 
@@ -22,10 +22,7 @@ pub struct UpdateSquadPlayer {
     pub jersey_number: Option<i16>,
 }
 
-pub async fn index(
-    Authenticated(user): Authenticated<User>,
-    club: Club,
-) -> laravel::Result<Json<Vec<ClubPlayer>>> {
+pub async fn index(Authenticated(user): Authenticated<User>, club: Club) -> laravel::Result<Json<Vec<ClubPlayer>>> {
     user.authorize(ClubPolicy::view, &club).await?;
 
     let squad = ClubPlayer::query()
@@ -45,13 +42,10 @@ pub async fn store(
     user.authorize(ClubPolicy::update, &club).await?;
 
     // Validate player exists and user owns it
-    let player = Player::query()
-        .filter(Player::id.eq(input.player_id))
-        .first()
-        .await?;
+    let player = Player::query().filter(Player::id.eq(input.player_id)).first().await?;
 
     let Some(player) = player else {
-        return Err(Error::new("Pemain tidak ditemukan"));
+        invalid!(player_id => "Pemain tidak ditemukan");
     };
 
     user.authorize(PlayerPolicy::view, &player).await?;
@@ -63,7 +57,7 @@ pub async fn store(
         .await?;
 
     if existing.is_some() {
-        return Err(Error::new("Pemain sudah terdaftar di klub lain"));
+        invalid!(player_id => "Pemain sudah terdaftar di klub lain");
     }
 
     // Check jersey number uniqueness if provided
@@ -78,59 +72,55 @@ pub async fn store(
             .await?;
 
         if duplicate.is_some() {
-            return Err(Error::new(format!("Nomor punggung {} sudah digunakan", number)));
+            invalid!(jersey_number => format!("Nomor punggung {} sudah digunakan", number));
         }
     }
 
-    let club_player = create!(ClubPlayer {
+    let created = create!(ClubPlayer {
         club_id: club.id,
-        player_id: input.player_id,
+        player_id: player.id,
         jersey_number: input.jersey_number,
-        joined_at: laravel::now().format("%Y-%m-%d"),
+        joined_at: laravel::time::today(),
         status: "active".to_string(),
     })
     .await?;
 
-    Ok(Created(club_player))
+    Ok(Created(created))
 }
 
 pub async fn update_jersey(
     Authenticated(user): Authenticated<User>,
     club: Club,
-    player_id: u64,
+    Params(player_id): Params<u64>,
     Valid(input): Valid<UpdateSquadPlayer>,
 ) -> laravel::Result<Json<ClubPlayer>> {
     user.authorize(ClubPolicy::update, &club).await?;
 
     let club_player = ClubPlayer::query()
-        .filter(
-            ClubPlayer::club_id.eq(club.id)
-                & ClubPlayer::player_id.eq(player_id)
-                & ClubPlayer::status.eq("active"),
-        )
+        .filter(ClubPlayer::club_id.eq(club.id) & ClubPlayer::player_id.eq(player_id) & ClubPlayer::status.eq("active"))
         .first()
         .await?;
 
     let Some(mut club_player) = club_player else {
-        return Err(Error::new("Pemain tidak ditemukan di skuad"));
+        laravel::abort!(404, "Pemain tidak ditemukan di skuad");
     };
 
     // Check jersey number uniqueness if changed
-    if let Some(number) = input.jersey_number {
-        if Some(number) != club_player.jersey_number {
-            let duplicate = ClubPlayer::query()
-                .filter(
-                    ClubPlayer::club_id.eq(club.id)
-                        & ClubPlayer::jersey_number.eq(number)
-                        & ClubPlayer::status.eq("active")
-                        & ClubPlayer::id.ne(club_player.id),
-                )
-                .first()
-                .await?;
+    if let Some(number) = input.jersey_number
+        && Some(number) != club_player.jersey_number
+    {
+        let duplicate = ClubPlayer::query()
+            .filter(
+                ClubPlayer::club_id.eq(club.id)
+                    & ClubPlayer::jersey_number.eq(number)
+                    & ClubPlayer::status.eq("active")
+                    & ClubPlayer::id.ne(club_player.id),
+            )
+            .first()
+            .await?;
 
-            if duplicate.is_some() {
-                return Err(Error::new(format!("Nomor punggung {} sudah digunakan", number)));
-            }
+        if duplicate.is_some() {
+            invalid!(jersey_number => format!("Nomor punggung {} sudah digunakan", number));
         }
     }
 
@@ -145,27 +135,23 @@ pub async fn update_jersey(
 pub async fn destroy(
     Authenticated(user): Authenticated<User>,
     club: Club,
-    player_id: u64,
+    Params(player_id): Params<u64>,
 ) -> laravel::Result<NoContent> {
     user.authorize(ClubPolicy::update, &club).await?;
 
     let club_player = ClubPlayer::query()
-        .filter(
-            ClubPlayer::club_id.eq(club.id)
-                & ClubPlayer::player_id.eq(player_id)
-                & ClubPlayer::status.eq("active"),
-        )
+        .filter(ClubPlayer::club_id.eq(club.id) & ClubPlayer::player_id.eq(player_id) & ClubPlayer::status.eq("active"))
         .first()
         .await?;
 
     let Some(mut club_player) = club_player else {
-        return Err(Error::new("Pemain tidak ditemukan di skuad"));
+        laravel::abort!(404, "Pemain tidak ditemukan di skuad");
     };
 
     // Set as inactive instead of deleting
     update!(club_player {
         status: "inactive".to_string(),
-        left_at: Some(laravel::now().format("%Y-%m-%d")),
+        left_at: Some(laravel::time::today()),
     })
     .await?;
 

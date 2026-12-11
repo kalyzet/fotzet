@@ -163,10 +163,7 @@ async fn users_can_view_and_update_their_own_club(app: Application) -> laravel::
 async fn users_cannot_touch_other_clubs(app: Application) -> laravel::Result<()> {
     let owner = seed_user("owner@example.com").await?;
     let _intruder = seed_user("intruder@example.com").await?;
-    let club = Club::factory()
-        .for_(Club::user, &owner)
-        .create()
-        .await?;
+    let club = Club::factory().for_(Club::user, &owner).create().await?;
 
     let session = login(&app, "intruder@example.com").await;
 

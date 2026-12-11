@@ -14,6 +14,11 @@ export const globalNav: NavItem[] = [
   { label: "Players", href: "/players", icon: Users },
 ];
 
+/** Club Workspace — DESIGN.md §4 (item lain menyusul pada fase berikutnya) */
+export function clubNav(clubId: number): NavItem[] {
+  return [{ label: "Overview", href: `/clubs/${clubId}`, icon: LayoutDashboard }];
+}
+
 const SEGMENT_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
   clubs: "Clubs",

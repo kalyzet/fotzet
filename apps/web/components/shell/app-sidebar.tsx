@@ -6,11 +6,13 @@ import { useState } from "react";
 import { cn } from "cn";
 import { ChevronsLeft, ChevronsRight, Zap } from "lucide-react";
 import { initials, type User } from "@/lib/auth";
-import { globalNav } from "@/lib/navigation";
+import { clubNav, globalNav, type NavItem } from "@/lib/navigation";
 
 export function AppSidebar({ user }: { user: User }) {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
+  const clubMatch = pathname.match(/^\/clubs\/(\d+)/);
+  const activeClubId = clubMatch ? Number(clubMatch[1]) : null;
 
   return (
     <aside
@@ -60,28 +62,36 @@ export function AppSidebar({ user }: { user: User }) {
         </p>
         <ul className="space-y-1">
           {globalNav.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  title={collapsed ? item.label : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring",
-                    collapsed && "justify-center px-0",
-                    active
-                      ? "bg-surface-hover text-primary"
-                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                  )}
-                >
-                  <item.icon aria-hidden className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </Link>
-              </li>
-            );
+            const active =
+              item.href === "/clubs"
+                ? pathname === item.href || pathname.startsWith(`${item.href}/`)
+                : pathname === item.href;
+            return <NavItemLink key={item.href} item={item} active={active} collapsed={collapsed} />;
           })}
         </ul>
+
+        {activeClubId !== null && (
+          <>
+            <p
+              className={cn(
+                "mt-5 mb-2 px-3 text-[11px] font-medium tracking-wider text-text-muted uppercase",
+                collapsed && "sr-only",
+              )}
+            >
+              Club Workspace
+            </p>
+            <ul className="space-y-1">
+              {clubNav(activeClubId).map((item) => (
+                <NavItemLink
+                  key={item.href}
+                  item={item}
+                  active={pathname === item.href}
+                  collapsed={collapsed}
+                />
+              ))}
+            </ul>
+          </>
+        )}
       </nav>
 
       <div className="border-t border-border p-3">
@@ -104,5 +114,35 @@ export function AppSidebar({ user }: { user: User }) {
         </div>
       </div>
     </aside>
+  );
+}
+
+function NavItemLink({
+  item,
+  active,
+  collapsed,
+}: {
+  item: NavItem;
+  active: boolean;
+  collapsed: boolean;
+}) {
+  return (
+    <li>
+      <Link
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        title={collapsed ? item.label : undefined}
+        className={cn(
+          "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring",
+          collapsed && "justify-center px-0",
+          active
+            ? "bg-surface-hover text-primary"
+            : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+        )}
+      >
+        <item.icon aria-hidden className="h-4 w-4 shrink-0" />
+        {!collapsed && <span className="truncate">{item.label}</span>}
+      </Link>
+    </li>
   );
 }

@@ -1,7 +1,8 @@
 use laravel::auth::{Access, policy};
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
+use laravel::time::civil::Date;
 
-use crate::models::User;
+use crate::models::{ClubPlayer, PlayerTransfer, User};
 
 #[model]
 pub struct Player {
@@ -9,13 +10,22 @@ pub struct Player {
     pub user_id: u64,
     pub name: String,
     pub photo_path: Option<String>,
-    pub date_of_birth: Option<String>,
+    pub date_of_birth: Option<Date>,
     pub height_cm: Option<i16>,
     pub weight_kg: Option<i16>,
     pub preferred_foot: Option<String>,
     pub primary_position: String,
     pub secondary_positions: Option<serde_json::Value>,
     pub attributes: Option<serde_json::Value>,
+
+    #[belongs_to]
+    pub user: BelongsTo<User>,
+
+    #[has_many]
+    pub memberships: HasMany<ClubPlayer>,
+
+    #[has_many]
+    pub transfers: HasMany<PlayerTransfer>,
 }
 
 #[factory(Player)]

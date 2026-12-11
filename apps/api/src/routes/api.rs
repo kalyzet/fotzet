@@ -2,7 +2,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::{auth, clubs, players, squads, transfers};
+use crate::http::handlers::{auth, clubs, formations, players, squads, transfers};
 
 pub fn routes(route: &mut Router) {
     route.get("/api/v1/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -37,5 +37,13 @@ pub fn routes(route: &mut Router) {
         route.post("/api/v1/players/{player}/transfer", transfers::transfer);
         route.get("/api/v1/players/{player}/transfers", transfers::history);
         route.get("/api/v1/transfers", transfers::all_transfers);
+
+        // Formations
+        route.get("/api/v1/clubs/{club}/formations", formations::index);
+        route.post("/api/v1/clubs/{club}/formations", formations::store);
+        route.get("/api/v1/formations/{formation}", formations::show);
+        route.put("/api/v1/formations/{formation}", formations::update);
+        route.delete("/api/v1/formations/{formation}", formations::destroy);
+        route.post("/api/v1/formations/{formation}/duplicate", formations::duplicate);
     });
 }
