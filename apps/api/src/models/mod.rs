@@ -4,6 +4,9 @@ mod formation;
 mod formation_position;
 mod player;
 mod player_transfer;
+mod tactic;
+mod tactical_scenario;
+mod tactical_document;
 mod user;
 
 pub use club::{Club, ClubFactory, ClubPolicy};
@@ -12,4 +15,7 @@ pub use formation::{Formation, FormationFactory, FormationPolicy};
 pub use formation_position::{FormationPosition, FormationPositionFactory};
 pub use player::{Player, PlayerFactory, PlayerPolicy};
 pub use player_transfer::PlayerTransfer;
+pub use tactic::{Tactic, TacticPolicy};
+pub use tactical_scenario::TacticalScenario;
+pub use tactical_document::TacticalDocument;
 pub use user::{User, UserFactory};

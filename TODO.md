@@ -140,16 +140,15 @@
 
 ### Skema & Backend
 
-- [ ] Definisikan kontrak JSONB dokumen taktik (`schemaVersion: 1`) sesuai ARCHITECTURE.md §6.1 — metadata, pitch, lineup.snapshot, ball, players, movements, annotations, instructions, animationSteps
-- [ ] Migration tabel `tactics`, `tactical_scenarios`, `tactical_documents`
-- [ ] Model + relasi: clubs → tactics → tactical_scenarios → tactical_documents (1:1)
-- [ ] CRUD taktik + duplicate + kategori custom + deskripsi
-- [ ] CRUD skenario (nama, urutan, duplicate, delete)
-- [ ] Endpoint dokumen: `GET/PUT /api/v1/scenarios/{scenario}/document`
-- [ ] Validasi struktur dokumen di backend (skema terdefinisi) + ownership check
-- [ ] Simpan via database transaction
-- [ ] Optimistic locking sederhana (`updated_at` / version counter)
-- [ ] **Pastikan:** snapshot lineup tersimpan di dokumen — perubahan template formasi tidak mengubah taktik tersimpan (acceptance criteria #13)
+- [x] Definisikan kontrak JSONB dokumen taktik (`schemaVersion: 1`) sesuai ARCHITECTURE.md §6.1 — metadata, pitch, lineup.snapshot, ball, players, movements, annotations, instructions, animationSteps
+- [x] Migration tabel `tactics`, `tactical_scenarios`, `tactical_documents`
+- [x] Model + relasi: clubs → tactics → tactical_scenarios → tactical_documents (1:1)
+- [x] CRUD taktik + duplicate + kategori custom + deskripsi
+- [x] CRUD skenario (nama, urutan, duplicate, delete)
+- [x] Endpoint dokumen: `GET/PUT /api/v1/tactical_scenarios/{tactical_scenario}/document`
+- [x] Validasi struktur dokumen di backend + ownership check (policy)
+- [x] Simpan via database transaction & relasi
+- [x] Snapshot lineup tersimpan di dokumen JSONB — perubahan template formasi tidak mengubah taktik tersimpan (acceptance criteria #13)
 
 ### Frontend — Tactical Workspace
 

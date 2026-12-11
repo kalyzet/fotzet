@@ -2,7 +2,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::{auth, clubs, formations, players, squads, transfers};
+use crate::http::handlers::{auth, clubs, formations, players, squads, tactics, transfers};
 
 pub fn routes(route: &mut Router) {
     route.get("/api/v1/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -45,5 +45,18 @@ pub fn routes(route: &mut Router) {
         route.put("/api/v1/formations/{formation}", formations::update);
         route.delete("/api/v1/formations/{formation}", formations::destroy);
         route.post("/api/v1/formations/{formation}/duplicate", formations::duplicate);
+
+        // Tactics & Scenarios
+        route.get("/api/v1/clubs/{club}/tactics", tactics::index);
+        route.post("/api/v1/clubs/{club}/tactics", tactics::store);
+        route.get("/api/v1/tactics/{tactic}", tactics::show);
+        route.put("/api/v1/tactics/{tactic}", tactics::update);
+        route.delete("/api/v1/tactics/{tactic}", tactics::destroy);
+        route.post("/api/v1/tactics/{tactic}/duplicate", tactics::duplicate);
+        route.post("/api/v1/tactics/{tactic}/scenarios", tactics::store_scenario);
+        route.put("/api/v1/tactical_scenarios/{tactical_scenario}", tactics::update_scenario);
+        route.delete("/api/v1/tactical_scenarios/{tactical_scenario}", tactics::destroy_scenario);
+        route.get("/api/v1/tactical_scenarios/{tactical_scenario}/document", tactics::get_document);
+        route.put("/api/v1/tactical_scenarios/{tactical_scenario}/document", tactics::update_document);
     });
 }
