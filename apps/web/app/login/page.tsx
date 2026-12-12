@@ -102,7 +102,7 @@ export default function LoginPage() {
             aria-hidden
             className="mb-2 flex h-14 w-14 items-center justify-center"
           >
-            <Image src="/icon.png" alt="Fotzet" width={48} height={48} className="h-12 w-12 object-contain" />
+            <Image src="/icon.png" alt="Fotzet" width={48} height={48} unoptimized className="h-12 w-12 object-contain" />
           </span>
           <CardTitle className="text-section font-semibold">Masuk ke Fotzet</CardTitle>
           <CardDescription>Kelola klub, formasi, dan taktik Anda.</CardDescription>

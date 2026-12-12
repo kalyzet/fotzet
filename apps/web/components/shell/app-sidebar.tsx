@@ -35,7 +35,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
           aria-label="Menu akun &amp; logo"
           className="group relative mb-4 flex h-10 w-10 items-center justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <Image src="/icon.png" alt="Fotzet" width={32} height={32} className="h-8 w-8 object-contain" />
+          <Image src="/icon.png" alt="Fotzet" width={32} height={32} unoptimized className="h-8 w-8 object-contain" />
           <Tooltip>{user.name} (Akun)</Tooltip>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start" className="min-w-[220px] w-auto">
