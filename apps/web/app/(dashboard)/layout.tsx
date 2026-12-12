@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { AmbientBackground } from "@/components/shared/ambient-background";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { AppTopbar } from "@/components/shell/app-topbar";
 import { UserProvider } from "@/components/shell/user-context";
@@ -46,7 +47,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <UserProvider user={user}>
-      <div className="flex min-h-screen gap-3 p-3">
+      <AmbientBackground />
+      <div className="relative z-10 flex min-h-screen gap-3 p-3">
         <AppSidebar />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-surface shadow-elevated">
           <AppTopbar user={user} onLogout={handleLogout} />

@@ -6,6 +6,7 @@ import { Zap } from "lucide-react";
 import { ApiError, warmCsrf } from "@/lib/api";
 import { fetchMe, login } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations/auth";
+import { AmbientBackground } from "@/components/shared/ambient-background";
 import { PasswordInput } from "@/components/settings/password-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -93,8 +94,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-6">
-      <Card className="w-full max-w-[400px] rounded-2xl shadow-elevated">
+    <main className="relative flex min-h-screen items-center justify-center bg-background p-6">
+      <AmbientBackground />
+      <Card className="relative z-10 w-full max-w-[400px] rounded-2xl shadow-elevated">
         <CardHeader className="items-center text-center">
           <span
             aria-hidden
