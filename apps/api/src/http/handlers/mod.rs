@@ -2,6 +2,7 @@ pub mod auth;
 pub mod clubs;
 pub mod formations;
 pub mod players;
+pub mod profile;
 pub mod squads;
 pub mod tactics;
 pub mod transfers;

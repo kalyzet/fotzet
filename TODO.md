@@ -46,7 +46,7 @@
 - [x] Konfigurasi authentication bawaan Laravel Rust (session-based) + authorization policy — guard `auth.session::<model::Users<User>>()`; routes auth di grup web (session + CSRF); policy menyusul bersama resource Phase 2
 - [x] Endpoint auth: `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` — rate limit login 5/menit, CORS credentials untuk `http://localhost:3000`, 6 test feature lolos
 - [x] Halaman login di frontend + proteksi route — halaman login (Zod + error422 per-field + warm CSRF), `proxy.ts` Next16 verifikasi sesi ke API untuk `/`, `/dashboard`, `/clubs`, `/login`; smoke test ujung-ke-ujung lolos
-- [ ] Pengelolaan profil akun dan kredensial (password hash)
+- [x] Pengelolaan profil akun dan kredensial (password hash) — `PUT /api/v1/auth/profile`, `PUT /api/v1/auth/password`, halaman `/settings`, 8 test feature lolos
 
 ### UI Foundation
 
@@ -59,8 +59,8 @@
 ### Dashboard & API Foundation
 
 - [x] Halaman Dashboard dengan struktur section (DESIGN.md §5.1) — data dummy/empty state dulu — welcome, Overview Statistics (4×0), My Clubs + Recent Activity empty state
-- [ ] Konvensi API: prefix `/api/v1`, response JSON konsisten, HTTP status yang tepat
-- [ ] Setup validasi backend (attribute `#[validate(...)]`) dan OpenAPI dasar
+- [x] Konvensi API: prefix `/api/v1`, response JSON konsisten (`Json`/`Created`/`NoContent`), HTTP status tepat (200/201/204/401/404/422)
+- [x] Setup validasi backend (attribute `#[validate(...)]`) dan OpenAPI dasar — `#[validate]` di semua handler, spec `docs/openapi.json`
 - [x] Setup validasi frontend dengan Zod — zod 4.6, skema `loginSchema` di `lib/validations/auth.ts`
 
 ---
@@ -152,8 +152,6 @@
 
 ### Frontend — Tactical Workspace
 
-### Frontend — Tactical Workspace
-
 - [x] Halaman Tactical library: card (nama, kategori, deskripsi, jumlah skenario, last updated) + create/duplicate/delete (DESIGN.md §5.6)
 - [x] Layout workspace: top toolbar + tactical board (porsi terbesar) + side panel skenario & instruksi (DESIGN.md §5.7)
 - [x] State management taktik terpisah: local working state, dirty flag, save manual — tidak kirim ke backend tiap interaksi (ARCHITECTURE.md §3.2)
@@ -175,17 +173,11 @@
 
 ### Phase 6 — Tactical Engine (Rust)
 
-### Phase 6 — Tactical Engine (Rust)
-
 - [x] Implementasi Rust engine (`services/tactical-engine`): geometry, movement classification, spatial analysis, tactical interpretation; endpoint `POST /api/v1/analyze`; integrasi dari Laravel Rust backend client (`POST /api/v1/tactical_scenarios/{tactical_scenario}/analyze`) dengan mode fallback/interop.
 
 ### Phase 7 — Animation & Presentation
 
-### Phase 7 — Animation & Presentation
-
 - [x] Animation timeline (urutan langkah, kontrol playback play/pause/reset/scrubber), presentation mode fullscreen (modal presentasi langsung), deskripsi instruksi per tahap — murni frontend playback.
-
-### Phase 8 — Finalization
 
 ### Phase 8 — Finalization
 

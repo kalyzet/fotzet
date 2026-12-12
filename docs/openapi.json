@@ -1,0 +1,275 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Fotzet API",
+    "description": "Football Club & Tactical Planner — REST API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    { "url": "http://localhost:8000/api/v1", "description": "Local development" }
+  ],
+  "tags": [
+    { "name": "Auth", "description": "Authentication & session" },
+    { "name": "Profile", "description": "Account profile & password" },
+    { "name": "Clubs", "description": "Club management" },
+    { "name": "Players", "description": "Player management" },
+    { "name": "Squads", "description": "Squad membership" },
+    { "name": "Transfers", "description": "Player transfers" },
+    { "name": "Formations", "description": "Formation templates & editor" },
+    { "name": "Tactics", "description": "Tactics, scenarios & documents" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "laravel_session"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Unauthenticated",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Unprocessable": {
+        "description": "Validation failed",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    }
+  },
+  "security": [{ "sessionCookie": [] }],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Log in",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" },
+                  "remember": { "type": "boolean", "default": false }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Logged in", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "422": { "$ref": "#/components/responses/Unprocessable" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Log out",
+        "responses": { "204": { "description": "Logged out" } }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Current authenticated user",
+        "responses": {
+          "200": { "description": "User", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/auth/profile": {
+      "put": {
+        "tags": ["Profile"],
+        "summary": "Update profile (name, email)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 255 },
+                  "email": { "type": "string", "format": "email", "maxLength": 255 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Updated user", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/Unprocessable" }
+        }
+      }
+    },
+    "/auth/password": {
+      "put": {
+        "tags": ["Profile"],
+        "summary": "Change password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["current_password", "password", "password_confirmation"],
+                "properties": {
+                  "current_password": { "type": "string" },
+                  "password": { "type": "string", "minLength": 8 },
+                  "password_confirmation": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Password changed" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/Unprocessable" }
+        }
+      }
+    },
+    "/clubs": {
+      "get": {
+        "tags": ["Clubs"],
+        "summary": "List user clubs",
+        "responses": {
+          "200": { "description": "Club list" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "post": {
+        "tags": ["Clubs"],
+        "summary": "Create club",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "category"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 255 },
+                  "category": { "type": "string", "maxLength": 100 },
+                  "country": { "type": "string", "maxLength": 100 },
+                  "description": { "type": "string", "maxLength": 1000 },
+                  "founded_year": { "type": "integer", "minimum": 1800, "maximum": 2100 },
+                  "logo": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Created" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/Unprocessable" }
+        }
+      }
+    },
+    "/clubs/{club}": {
+      "parameters": [{ "name": "club", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Clubs"], "summary": "Show club", "responses": { "200": { "description": "Club" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "put": { "tags": ["Clubs"], "summary": "Update club", "responses": { "200": { "description": "Updated" }, "404": { "$ref": "#/components/responses/NotFound" }, "422": { "$ref": "#/components/responses/Unprocessable" } } },
+      "delete": { "tags": ["Clubs"], "summary": "Delete club (soft)", "responses": { "204": { "description": "Deleted" }, "404": { "$ref": "#/components/responses/NotFound" } } }
+    },
+    "/players": {
+      "get": { "tags": ["Players"], "summary": "List players", "responses": { "200": { "description": "Player list" } } },
+      "post": { "tags": ["Players"], "summary": "Create player", "responses": { "201": { "description": "Created" }, "422": { "$ref": "#/components/responses/Unprocessable" } } }
+    },
+    "/players/{player}": {
+      "parameters": [{ "name": "player", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Players"], "summary": "Show player", "responses": { "200": { "description": "Player" } } },
+      "put": { "tags": ["Players"], "summary": "Update player", "responses": { "200": { "description": "Updated" } } },
+      "delete": { "tags": ["Players"], "summary": "Delete player", "responses": { "204": { "description": "Deleted" } } }
+    },
+    "/clubs/{club}/players": {
+      "parameters": [{ "name": "club", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Squads"], "summary": "List squad", "responses": { "200": { "description": "Squad list" } } },
+      "post": { "tags": ["Squads"], "summary": "Add player to squad", "responses": { "201": { "description": "Added" }, "422": { "$ref": "#/components/responses/Unprocessable" } } }
+    },
+    "/players/{player}/transfer": {
+      "parameters": [{ "name": "player", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "post": { "tags": ["Transfers"], "summary": "Transfer player to another club", "responses": { "201": { "description": "Transferred" }, "422": { "$ref": "#/components/responses/Unprocessable" } } }
+    },
+    "/players/{player}/transfers": {
+      "parameters": [{ "name": "player", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Transfers"], "summary": "Transfer history", "responses": { "200": { "description": "History" } } }
+    },
+    "/clubs/{club}/formations": {
+      "parameters": [{ "name": "club", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Formations"], "summary": "List formations", "responses": { "200": { "description": "Formation list" } } },
+      "post": { "tags": ["Formations"], "summary": "Create formation", "responses": { "201": { "description": "Created" }, "422": { "$ref": "#/components/responses/Unprocessable" } } }
+    },
+    "/formations/{formation}": {
+      "parameters": [{ "name": "formation", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Formations"], "summary": "Show formation", "responses": { "200": { "description": "Formation" } } },
+      "put": { "tags": ["Formations"], "summary": "Update formation", "responses": { "200": { "description": "Updated" } } },
+      "delete": { "tags": ["Formations"], "summary": "Delete formation", "responses": { "204": { "description": "Deleted" } } }
+    },
+    "/formations/{formation}/duplicate": {
+      "parameters": [{ "name": "formation", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "post": { "tags": ["Formations"], "summary": "Duplicate formation", "responses": { "201": { "description": "Duplicated" } } }
+    },
+    "/clubs/{club}/tactics": {
+      "parameters": [{ "name": "club", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Tactics"], "summary": "List tactics", "responses": { "200": { "description": "Tactic list" } } },
+      "post": { "tags": ["Tactics"], "summary": "Create tactic", "responses": { "201": { "description": "Created" }, "422": { "$ref": "#/components/responses/Unprocessable" } } }
+    },
+    "/tactics/{tactic}": {
+      "parameters": [{ "name": "tactic", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Tactics"], "summary": "Show tactic with scenarios", "responses": { "200": { "description": "Tactic" } } },
+      "put": { "tags": ["Tactics"], "summary": "Update tactic", "responses": { "200": { "description": "Updated" } } },
+      "delete": { "tags": ["Tactics"], "summary": "Delete tactic", "responses": { "204": { "description": "Deleted" } } }
+    },
+    "/tactics/{tactic}/scenarios": {
+      "parameters": [{ "name": "tactic", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "post": { "tags": ["Tactics"], "summary": "Create scenario", "responses": { "201": { "description": "Created" }, "422": { "$ref": "#/components/responses/Unprocessable" } } }
+    },
+    "/tactical_scenarios/{tactical_scenario}/document": {
+      "parameters": [{ "name": "tactical_scenario", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "tags": ["Tactics"], "summary": "Get tactical document", "responses": { "200": { "description": "Document" } } },
+      "put": { "tags": ["Tactics"], "summary": "Save tactical document", "responses": { "200": { "description": "Saved" }, "422": { "$ref": "#/components/responses/Unprocessable" } } }
+    },
+    "/tactical_scenarios/{tactical_scenario}/analyze": {
+      "parameters": [{ "name": "tactical_scenario", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "post": { "tags": ["Tactics"], "summary": "Run tactical analysis (proxied to tactical-engine)", "responses": { "200": { "description": "Analysis result" }, "503": { "description": "Engine unavailable (fallback mode)" } } }
+    }
+  }
+}

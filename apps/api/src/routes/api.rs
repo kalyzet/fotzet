@@ -2,7 +2,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::{auth, clubs, formations, players, squads, tactics, transfers};
+use crate::http::handlers::{auth, clubs, formations, players, profile, squads, tactics, transfers};
 
 pub fn routes(route: &mut Router) {
     route.get("/api/v1/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -12,6 +12,10 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/api/v1/auth/me", auth::me);
+
+        // Profile & Password
+        route.put("/api/v1/auth/profile", profile::update_profile);
+        route.put("/api/v1/auth/password", profile::update_password);
 
         // Clubs
         route.get("/api/v1/clubs", clubs::index);

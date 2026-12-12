@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
 import { cn } from "cn";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, Settings } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Breadcrumb,
@@ -43,6 +43,7 @@ function useCrumbs() {
 
 export function AppTopbar({ user, actions, onLogout }: AppTopbarProps) {
   const crumbs = useCrumbs();
+  const router = useRouter();
 
   return (
     <header className="sticky top-0 z-[var(--z-topbar)] flex h-[68px] shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-7">
@@ -90,6 +91,13 @@ export function AppTopbar({ user, actions, onLogout }: AppTopbarProps) {
               <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => router.push("/settings")}
+              className="gap-2"
+            >
+              <Settings aria-hidden className="h-4 w-4" />
+              Pengaturan
+            </DropdownMenuItem>
             <DropdownMenuItem
               onClick={onLogout}
               className="gap-2 text-destructive focus:text-destructive"
