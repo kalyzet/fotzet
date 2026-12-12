@@ -14,6 +14,13 @@ export const metadata: Metadata = {
     template: "%s — Fotzet",
   },
   description: "Kelola klub sepak bola, susun formasi, dan rencanakan taktik dalam satu tempat.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    apple: "/icon.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

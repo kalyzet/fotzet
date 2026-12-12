@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Settings, Zap } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import { cn } from "cn";
 import {
   DropdownMenu,
@@ -32,9 +33,9 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Menu akun &amp; logo"
-          className="group relative mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring"
+          className="group relative mb-4 flex h-10 w-10 items-center justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <Zap aria-hidden className="h-5 w-5" />
+          <Image src="/icon.png" alt="Fotzet" width={32} height={32} className="h-8 w-8 object-contain" />
           <Tooltip>{user.name} (Akun)</Tooltip>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start" className="min-w-[220px] w-auto">

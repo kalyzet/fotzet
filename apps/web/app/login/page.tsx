@@ -1,8 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { Zap } from "lucide-react";
 import { ApiError, warmCsrf } from "@/lib/api";
 import { fetchMe, login } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations/auth";
@@ -100,9 +100,9 @@ export default function LoginPage() {
         <CardHeader className="items-center text-center">
           <span
             aria-hidden
-            className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+            className="mb-2 flex h-14 w-14 items-center justify-center"
           >
-            <Zap className="h-5 w-5" />
+            <Image src="/icon.png" alt="Fotzet" width={48} height={48} className="h-12 w-12 object-contain" />
           </span>
           <CardTitle className="text-section font-semibold">Masuk ke Fotzet</CardTitle>
           <CardDescription>Kelola klub, formasi, dan taktik Anda.</CardDescription>
