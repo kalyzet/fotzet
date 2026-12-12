@@ -25,6 +25,8 @@ pub struct StorePlayer {
     pub name: String,
     #[validate(required, max_length(10))]
     pub primary_position: String,
+    #[validate(max_length(100))]
+    pub nationality: Option<String>,
     #[fill(skip)]
     #[validate(image, max_kilobytes(2048))]
     pub photo: Option<UploadedFile>,
@@ -46,6 +48,8 @@ pub struct UpdatePlayer {
     pub name: String,
     #[validate(required, max_length(10))]
     pub primary_position: String,
+    #[validate(max_length(100))]
+    pub nationality: Option<String>,
     #[fill(skip)]
     #[validate(image, max_kilobytes(2048))]
     pub photo: Option<UploadedFile>,

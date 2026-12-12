@@ -3,12 +3,13 @@ import { z } from 'zod';
 export const createPlayerSchema = z.object({
   name: z.string().min(1, 'Nama pemain wajib diisi').max(255),
   primary_position: z.string().min(1, 'Posisi utama wajib dipilih'),
+  nationality: z.string().max(100).optional(),
   photo: z.instanceof(File).optional(),
   date_of_birth: z.string().optional(),
   height_cm: z.number().min(100).max(250).optional(),
   weight_kg: z.number().min(30).max(150).optional(),
   preferred_foot: z.enum(['left', 'right', 'both']).optional(),
-  secondary_positions: z.array(z.string()).optional(),
+  secondary_positions: z.array(z.string()).max(5, 'Maksimal 5 posisi lainnya').optional(),
 });
 
 export const updatePlayerSchema = createPlayerSchema;

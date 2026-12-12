@@ -4,6 +4,7 @@ export interface Player {
   name: string;
   photo_path: string | null;
   date_of_birth: string | null;
+  nationality: string | null;
   height_cm: number | null;
   weight_kg: number | null;
   preferred_foot: string | null;
@@ -14,6 +15,15 @@ export interface Player {
   status?: string;
   created_at: string;
   updated_at: string;
+}
+
+export function calculateAge(dateOfBirth: string | null): number | null {
+  if (!dateOfBirth) return null;
+  const dob = new Date(dateOfBirth);
+  if (isNaN(dob.getTime())) return null;
+  const diff = Date.now() - dob.getTime();
+  const ageDate = new Date(diff);
+  return Math.abs(ageDate.getUTCFullYear() - 1970);
 }
 
 export interface ClubPlayer {
@@ -42,6 +52,7 @@ export interface PlayerTransfer {
 export interface CreatePlayerInput {
   name: string;
   primary_position: string;
+  nationality?: string;
   photo?: File;
   date_of_birth?: string;
   height_cm?: number;

@@ -15,6 +15,7 @@ pub struct Player {
     pub weight_kg: Option<i16>,
     pub preferred_foot: Option<String>,
     pub primary_position: String,
+    pub nationality: Option<String>,
     pub secondary_positions: Option<serde_json::Value>,
     pub attributes: Option<serde_json::Value>,
 

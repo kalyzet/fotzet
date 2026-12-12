@@ -115,19 +115,25 @@ export function PlayerDetailSheet({
 
           <Separator />
 
-          {/* Position Info */}
+          {/* Position & Nationality Info */}
           <div>
-            <h4 className="text-sm font-medium text-muted-foreground mb-3">Position</h4>
+            <h4 className="text-sm font-medium text-muted-foreground mb-3">Player Info</h4>
             <div className="space-y-2">
+              {player.nationality && (
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-muted-foreground">Nationality:</span>
+                  <span className="text-sm font-medium">{player.nationality}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Primary:</span>
+                <span className="text-sm font-medium">Primary Position:</span>
                 <span className="text-sm">{getPositionLabel(player.primary_position)}</span>
               </div>
               {player.secondary_positions && player.secondary_positions.length > 0 && (
                 <div className="flex items-start gap-2">
                   <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-                  <span className="text-sm font-medium">Secondary:</span>
+                  <span className="text-sm font-medium">Sub Positions:</span>
                   <div className="flex flex-wrap gap-1">
                     {player.secondary_positions.map((pos) => (
                       <Badge key={pos} variant="outline" className="text-xs">

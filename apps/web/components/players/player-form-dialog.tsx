@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Upload, X } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
@@ -15,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -55,16 +57,19 @@ export function PlayerFormDialog({
     defaultValues: {
       name: '',
       primary_position: '',
+      nationality: '',
       date_of_birth: '',
       height_cm: undefined,
       weight_kg: undefined,
       preferred_foot: undefined,
+      secondary_positions: [],
     },
   });
 
   const selectedPosition = watch('primary_position');
   const selectedFoot = watch('preferred_foot');
   const photoFile = watch('photo');
+  const secondaryPositions = watch('secondary_positions') || [];
 
   // Reset form when dialog opens/closes or player changes
   useEffect(() => {
@@ -72,11 +77,13 @@ export function PlayerFormDialog({
       reset({
         name: player.name,
         primary_position: player.primary_position,
+        nationality: player.nationality || '',
         date_of_birth: player.date_of_birth || '',
         height_cm: player.height_cm || undefined,
         weight_kg: player.weight_kg || undefined,
         preferred_foot:
           PREFERRED_FOOT.find((foot) => foot.value === player.preferred_foot)?.value,
+        secondary_positions: player.secondary_positions || [],
       });
       if (player.photo_path) {
         setPhotoPreview(player.photo_path);
@@ -108,6 +115,22 @@ export function PlayerFormDialog({
   const removePhoto = () => {
     setValue('photo', undefined);
     setPhotoPreview(null);
+  };
+
+  const toggleSecondaryPosition = (posValue: string) => {
+    if (posValue === selectedPosition) return;
+    const current = [...secondaryPositions];
+    const index = current.indexOf(posValue);
+    if (index > -1) {
+      current.splice(index, 1);
+    } else {
+      if (current.length >= 5) {
+        toast.error('Maksimal 5 posisi lainnya');
+        return;
+      }
+      current.push(posValue);
+    }
+    setValue('secondary_positions', current);
   };
 
   const onFormSubmit = async (data: CreatePlayerSchema) => {
@@ -173,6 +196,15 @@ export function PlayerFormDialog({
             )}
           </div>
 
+          {/* Nationality */}
+          <div className="space-y-2">
+            <Label htmlFor="nationality">Nationality / Negara Asal</Label>
+            <Input id="nationality" {...register('nationality')} placeholder="e.g. Portugal, Indonesia" />
+            {errors.nationality && (
+              <p className="text-xs text-danger">{errors.nationality.message}</p>
+            )}
+          </div>
+
           {/* Primary Position */}
           <div className="space-y-2">
             <Label>
@@ -195,6 +227,33 @@ export function PlayerFormDialog({
             </Select>
             {errors.primary_position && (
               <p className="text-xs text-danger">{errors.primary_position.message}</p>
+            )}
+          </div>
+
+          {/* Secondary Positions (Max 5) */}
+          <div className="space-y-2">
+            <Label>Sub / Secondary Positions (Maksimal 5)</Label>
+            <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-3">
+              {POSITIONS.filter((pos) => pos.value !== selectedPosition).map((pos) => {
+                const isSelected = secondaryPositions.includes(pos.value);
+                return (
+                  <button
+                    key={pos.value}
+                    type="button"
+                    onClick={() => toggleSecondaryPosition(pos.value)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                      isSelected
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-card text-muted-foreground hover:text-foreground hover:bg-surface-hover ring-1 ring-border'
+                    }`}
+                  >
+                    {pos.value}
+                  </button>
+                );
+              })}
+            </div>
+            {errors.secondary_positions && (
+              <p className="text-xs text-danger">{errors.secondary_positions.message}</p>
             )}
           </div>
 
