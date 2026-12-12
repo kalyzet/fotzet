@@ -1,0 +1,365 @@
+'use client';
+
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Plus, Search, Filter, Users, ArrowRightLeft } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { PageHeader } from '@/components/layout/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PlayerTable } from '@/components/players/player-table';
+import { PlayerFormDialog } from '@/components/players/player-form-dialog';
+import { PlayerDetailSheet } from '@/components/players/player-detail-sheet';
+import { PlayerTableSkeleton } from '@/components/players/player-table-skeleton';
+import { TransferDialog } from '@/components/players/transfer-dialog';
+import { POSITIONS, type Player } from '@/lib/types/player';
+import type { TransferPlayerSchema } from '@/lib/validations/player';
+import { getPlayers, createPlayer, updatePlayer, deletePlayer, transferPlayer as transferPlayerAPI } from '@/lib/api/players';
+import { fetchClubs, type Club } from '@/lib/clubs';
+import type { CreatePlayerSchema } from '@/lib/validations/player';
+
+export function PlayersContent() {
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [positionFilter, setPositionFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+
+  // Form dialog state
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Detail sheet state
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+
+  // Transfer dialog state
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferPlayer, setTransferPlayer] = useState<Player | null>(null);
+  const [isTransferring, setIsTransferring] = useState(false);
+
+  // Delete confirmation state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [playerToDelete, setPlayerToDelete] = useState<Player | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const loadPlayers = useCallback(() => {
+    getPlayers()
+      .then((data) => {
+        setPlayers(data);
+        setIsLoading(false);
+      })
+      .catch((error) => {
+        console.error('Failed to load players:', error);
+        toast.error('Failed to load players', {
+          description: error instanceof Error ? error.message : 'Please try again',
+        });
+        setIsLoading(false);
+      });
+  }, []);
+
+  const loadClubs = useCallback(() => {
+    fetchClubs()
+      .then((data) => setClubs(data))
+      .catch(() => setClubs([]));
+  }, []);
+
+  // Fetch players & clubs on mount
+  useEffect(() => {
+    loadPlayers();
+    loadClubs();
+  }, [loadPlayers, loadClubs]);
+
+  // Filter and search players
+  const filteredPlayers = useMemo(() => {
+    return players.filter((player) => {
+      const matchesSearch = player.name
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
+      const matchesPosition =
+        positionFilter === 'all' || player.primary_position === positionFilter;
+      const matchesStatus =
+        statusFilter === 'all' || player.status === statusFilter;
+      return matchesSearch && matchesPosition && matchesStatus;
+    });
+  }, [players, searchQuery, positionFilter, statusFilter]);
+
+  const handleAddPlayer = () => {
+    setEditingPlayer(null);
+    setFormOpen(true);
+  };
+
+  const handleEditPlayer = (player: Player) => {
+    setEditingPlayer(player);
+    setFormOpen(true);
+  };
+
+  const handleDeletePlayer = (player: Player) => {
+    setPlayerToDelete(player);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleRowClick = (player: Player) => {
+    setSelectedPlayer(player);
+    setDetailOpen(true);
+  };
+
+  const handleEditFromDetail = () => {
+    if (selectedPlayer) {
+      setDetailOpen(false);
+      setEditingPlayer(selectedPlayer);
+      setFormOpen(true);
+    }
+  };
+
+  const handleTransferFromDetail = () => {
+    if (selectedPlayer) {
+      setDetailOpen(false);
+      setTransferPlayer(selectedPlayer);
+      setTransferOpen(true);
+    }
+  };
+
+  const handleToolbarTransfer = () => {
+    setTransferPlayer(null);
+    setTransferOpen(true);
+  };
+
+  const handleTransferSubmit = async (playerId: number, data: TransferPlayerSchema) => {
+    try {
+      setIsTransferring(true);
+      await transferPlayerAPI(playerId, data);
+      toast.success('Player transferred', {
+        description: 'Player has been transferred successfully',
+      });
+      loadPlayers();
+      setTransferOpen(false);
+      setTransferPlayer(null);
+    } catch (error) {
+      console.error('Failed to transfer player:', error);
+      toast.error('Failed to transfer player', {
+        description: error instanceof Error ? error.message : 'Please try again',
+      });
+    } finally {
+      setIsTransferring(false);
+    }
+  };
+
+  const handleFormSubmit = async (data: CreatePlayerSchema) => {
+    try {
+      setIsSubmitting(true);
+      if (editingPlayer) {
+        const updated = await updatePlayer(editingPlayer.id, data);
+        toast.success('Player updated', {
+          description: `${updated.name} has been updated successfully`,
+        });
+      } else {
+        const created = await createPlayer(data);
+        toast.success('Player created', {
+          description: `${created.name} has been added successfully`,
+        });
+      }
+      loadPlayers();
+      setFormOpen(false);
+      setEditingPlayer(null);
+    } catch (error) {
+      console.error('Failed to save player:', error);
+      toast.error('Failed to save player', {
+        description: error instanceof Error ? error.message : 'Please try again',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!playerToDelete) return;
+
+    try {
+      setIsDeleting(true);
+      await deletePlayer(playerToDelete.id);
+      toast.success('Player deleted', {
+        description: `${playerToDelete.name} has been removed`,
+      });
+      loadPlayers();
+      setDeleteDialogOpen(false);
+      setPlayerToDelete(null);
+    } catch (error) {
+      console.error('Failed to delete player:', error);
+      toast.error('Failed to delete player', {
+        description: error instanceof Error ? error.message : 'Please try again',
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const showEmptyState = !isLoading && players.length === 0;
+  const showTable = !isLoading && players.length > 0;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Players"
+        description="Kelola pemain Anda"
+        action={
+          <Button onClick={handleAddPlayer}>
+            <Plus className="h-4 w-4" />
+            Add Player
+          </Button>
+        }
+      />
+
+      {/* Toolbar */}
+      {showTable && (
+        <div className="flex items-center gap-4">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search players..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+
+          <Select value={positionFilter} onValueChange={(value) => setPositionFilter(value || 'all')}>
+            <SelectTrigger className="w-45">
+              <Filter className="h-4 w-4 mr-2" />
+              <SelectValue placeholder="Filter position" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Positions</SelectItem>
+              {POSITIONS.map((pos) => (
+                <SelectItem key={pos.value} value={pos.value}>
+                  {pos.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value || 'all')}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Filter status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="free">Free Agent</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Button
+            variant="outline"
+            className="ml-auto"
+            onClick={handleToolbarTransfer}
+            disabled={players.length === 0}
+          >
+            <ArrowRightLeft className="h-4 w-4" />
+            Transfer Player
+          </Button>
+        </div>
+      )}
+
+      {/* Loading State */}
+      {isLoading && <PlayerTableSkeleton />}
+
+      {/* Empty State */}
+      {showEmptyState && (
+        <EmptyState
+          icon={<Users className="h-12 w-12" />}
+          title="Belum ada pemain"
+          description="Tambahkan pemain pertama Anda untuk memulai"
+          action={
+            <Button onClick={handleAddPlayer}>
+              <Plus className="h-4 w-4" />
+              Add Player
+            </Button>
+          }
+        />
+      )}
+
+      {/* Player Table */}
+      {showTable && (
+        <PlayerTable
+          players={filteredPlayers}
+          onEdit={handleEditPlayer}
+          onDelete={handleDeletePlayer}
+          onRowClick={handleRowClick}
+        />
+      )}
+
+      {/* Player Form Dialog */}
+      <PlayerFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        onSubmit={handleFormSubmit}
+        player={editingPlayer}
+        isLoading={isSubmitting}
+      />
+
+      {/* Player Detail Sheet */}
+      <PlayerDetailSheet
+        player={selectedPlayer}
+        clubs={clubs}
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        onEdit={handleEditFromDetail}
+        onTransfer={handleTransferFromDetail}
+      />
+
+      {/* Transfer Dialog */}
+      <TransferDialog
+        player={transferPlayer}
+        players={players}
+        open={transferOpen}
+        onOpenChange={setTransferOpen}
+        onSubmit={handleTransferSubmit}
+        isLoading={isTransferring}
+        clubs={clubs}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Player</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {playerToDelete?.name}? This action cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              disabled={isDeleting}
+              className="bg-danger hover:bg-danger/90"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

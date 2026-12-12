@@ -1,7 +1,7 @@
-"use client";
-
 import { PageHeader } from "@/components/shell/page-header";
 import { ClubForm } from "@/components/clubs/club-form";
+
+export const instant = false;
 
 export default function NewClubPage() {
   return (

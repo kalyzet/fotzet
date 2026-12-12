@@ -46,11 +46,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <UserProvider user={user}>
-      <div className="flex min-h-screen">
-        <AppSidebar user={user} />
-        <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-screen gap-3 p-3">
+        <AppSidebar />
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-surface shadow-elevated">
           <AppTopbar user={user} onLogout={handleLogout} />
-          <main className="flex-1 bg-surface p-7 lg:p-8">{children}</main>
+          <main className="flex-1 p-7 lg:p-8">{children}</main>
         </div>
       </div>
     </UserProvider>
