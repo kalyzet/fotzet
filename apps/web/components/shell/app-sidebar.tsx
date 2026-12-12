@@ -1,26 +1,71 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Zap } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut, Settings, Zap } from "lucide-react";
 import { cn } from "cn";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { initials, type User } from "@/lib/auth";
 import { clubNav, globalNav, type NavItem } from "@/lib/navigation";
 
-export function AppSidebar() {
+interface AppSidebarProps {
+  user: User;
+  onLogout: () => void;
+}
+
+export function AppSidebar({ user, onLogout }: AppSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const clubMatch = pathname.match(/^\/clubs\/(\d+)/);
   const activeClubId = clubMatch ? Number(clubMatch[1]) : null;
 
   return (
     <aside className="sticky top-0 z-[var(--z-sidebar)] flex h-screen w-[76px] shrink-0 flex-col items-center gap-1 rounded-2xl bg-card py-4 shadow-elevated ring-1 ring-foreground/10">
-      <Link
-        href="/dashboard"
-        aria-label="Fotzet — Dashboard"
-        className="group relative mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Zap aria-hidden className="h-5 w-5" />
-        <Tooltip>Fotzet</Tooltip>
-      </Link>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label="Menu akun &amp; logo"
+          className="group relative mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Zap aria-hidden className="h-5 w-5" />
+          <Tooltip>{user.name} (Akun)</Tooltip>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="right" align="start" className="min-w-[220px] w-auto">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="flex items-center justify-between gap-3 font-normal py-2.5">
+              <div className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{user.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+              </div>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-elevated text-xs font-semibold text-primary ring-1 ring-border">
+                {initials(user.name)}
+              </div>
+            </DropdownMenuLabel>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => router.push("/settings")}
+            className="gap-2"
+          >
+            <Settings aria-hidden className="h-4 w-4" />
+            Pengaturan
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={onLogout}
+            className="gap-2 text-destructive focus:text-destructive"
+          >
+            <LogOut aria-hidden className="h-4 w-4" />
+            Keluar
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto" aria-label="Navigasi utama">
         <p className="sr-only">Global Workspace</p>
