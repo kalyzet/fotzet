@@ -9,12 +9,55 @@ export interface Player {
   weight_kg: number | null;
   preferred_foot: string | null;
   primary_position: string;
-  secondary_positions: string[] | null;
+  secondary_positions: string[] | unknown | null;
   attributes: Record<string, unknown> | null;
   jersey_number?: number | null;
   status?: string;
   created_at: string;
   updated_at: string;
+}
+
+export function parseSecondaryPositions(data: unknown): string[] {
+  if (!data) return [];
+  let items: unknown[] = [];
+  if (Array.isArray(data)) {
+    items = data;
+  } else if (typeof data === 'string') {
+    try {
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed)) {
+        items = parsed;
+      } else if (typeof parsed === 'string') {
+        try {
+          const parsed2 = JSON.parse(parsed);
+          if (Array.isArray(parsed2)) items = parsed2;
+          else items = [parsed];
+        } catch {
+          items = [parsed];
+        }
+      } else {
+        items = [data];
+      }
+    } catch {
+      items = [data];
+    }
+  }
+
+  const result: string[] = [];
+  for (const item of items) {
+    if (typeof item === 'string') {
+      const cleaned = item.replace(/[\[\]"'\\]/g, '').trim();
+      if (cleaned) {
+        for (const s of cleaned.split(',')) {
+          const trimmed = s.trim().replace(/[\[\]"'\\]/g, '');
+          if (trimmed && !result.includes(trimmed)) {
+            result.push(trimmed);
+          }
+        }
+      }
+    }
+  }
+  return result;
 }
 
 export function calculateAge(dateOfBirth: string | null): number | null {

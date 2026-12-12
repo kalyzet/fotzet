@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from 'cn';
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Eye, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -52,7 +52,7 @@ export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTab
             <TableHead>Age</TableHead>
             <TableHead>Preferred Foot</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead className="w-[70px]"></TableHead>
+            <TableHead className="w-[90px] text-right"></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -110,36 +110,60 @@ export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTab
                     <span className="text-muted-foreground">-</span>
                   )}
                 </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'h-8 w-8')}
+                <TableCell onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center justify-end gap-1">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'h-8 w-8')}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">Open menu</span>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRowClick?.(player);
+                          }}
+                        >
+                          <Eye className="h-4 w-4" />
+                          Detail
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEdit(player);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDelete(player);
+                          }}
+                          className="text-danger focus:text-danger"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    <button
+                      type="button"
+                      title="Lihat Detail"
+                      aria-label="Lihat detail pemain"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRowClick?.(player);
+                      }}
+                      className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'h-8 w-8 text-muted-foreground hover:text-foreground')}
                     >
-                      <MoreHorizontal className="h-4 w-4" />
-                      <span className="sr-only">Open menu</span>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEdit(player);
-                        }}
-                      >
-                        <Pencil className="h-4 w-4" />
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDelete(player);
-                        }}
-                        className="text-danger focus:text-danger"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                      <Eye className="h-4 w-4" />
+                    </button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))

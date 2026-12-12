@@ -16,7 +16,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -25,7 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { createPlayerSchema, type CreatePlayerSchema } from '@/lib/validations/player';
-import { POSITIONS, PREFERRED_FOOT, type Player } from '@/lib/types/player';
+import { POSITIONS, PREFERRED_FOOT, parseSecondaryPositions, type Player } from '@/lib/types/player';
 
 interface PlayerFormDialogProps {
   open: boolean;
@@ -38,11 +37,13 @@ interface PlayerFormDialogProps {
 export function PlayerFormDialog({
   open,
   onOpenChange,
+  onOpenChangeChange,
   onSubmit,
   player,
   isLoading = false,
-}: PlayerFormDialogProps) {
+}: PlayerFormDialogProps & { onOpenChangeChange?: void }) {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [ageInput, setAgeInput] = useState<string>('');
   const isEdit = !!player;
 
   const {
@@ -69,7 +70,38 @@ export function PlayerFormDialog({
   const selectedPosition = watch('primary_position');
   const selectedFoot = watch('preferred_foot');
   const photoFile = watch('photo');
+  const dateOfBirth = watch('date_of_birth');
   const secondaryPositions = watch('secondary_positions') || [];
+
+  // Calculate age when dateOfBirth changes
+  useEffect(() => {
+    if (dateOfBirth) {
+      const dob = new Date(dateOfBirth);
+      if (!isNaN(dob.getTime())) {
+        const today = new Date();
+        let age = today.getFullYear() - dob.getFullYear();
+        const monthDiff = today.getMonth() - dob.getMonth();
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+          age--;
+        }
+        setAgeInput(String(age));
+      }
+    } else {
+      setAgeInput('');
+    }
+  }, [dateOfBirth]);
+
+  const handleAgeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setAgeInput(val);
+    const ageNum = parseInt(val, 10);
+    if (!isNaN(ageNum) && ageNum > 0 && ageNum < 100) {
+      const targetYear = new Date().getFullYear() - ageNum;
+      setValue('date_of_birth', `${targetYear}-01-01`);
+    } else if (val === '') {
+      setValue('date_of_birth', '');
+    }
+  };
 
   // Reset form when dialog opens/closes or player changes
   useEffect(() => {
@@ -83,7 +115,7 @@ export function PlayerFormDialog({
         weight_kg: player.weight_kg || undefined,
         preferred_foot:
           PREFERRED_FOOT.find((foot) => foot.value === player.preferred_foot)?.value,
-        secondary_positions: player.secondary_positions || [],
+        secondary_positions: parseSecondaryPositions(player.secondary_positions),
       });
       if (player.photo_path) {
         setPhotoPreview(player.photo_path);
@@ -91,6 +123,7 @@ export function PlayerFormDialog({
     } else if (!open) {
       reset();
       setPhotoPreview(null);
+      setAgeInput('');
     }
   }, [open, player, reset]);
 
@@ -211,7 +244,7 @@ export function PlayerFormDialog({
               Primary Position <span className="text-danger">*</span>
             </Label>
             <Select
-              value={selectedPosition}
+              value={selectedPosition || ''}
               onValueChange={(value) => setValue('primary_position', value || '')}
             >
               <SelectTrigger>
@@ -257,13 +290,29 @@ export function PlayerFormDialog({
             )}
           </div>
 
-          {/* Date of Birth */}
-          <div className="space-y-2">
-            <Label htmlFor="date_of_birth">Date of Birth</Label>
-            <Input id="date_of_birth" type="date" {...register('date_of_birth')} />
-            {errors.date_of_birth && (
-              <p className="text-xs text-danger">{errors.date_of_birth.message}</p>
-            )}
+          {/* Date of Birth & Age Input */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="date_of_birth">Date of Birth</Label>
+              <Input id="date_of_birth" type="date" {...register('date_of_birth')} />
+              {errors.date_of_birth && (
+                <p className="text-xs text-danger">{errors.date_of_birth.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="age">Age (Umur)</Label>
+              <Input
+                id="age"
+                type="number"
+                min={1}
+                max={99}
+                value={ageInput}
+                onChange={handleAgeChange}
+                placeholder="misal: 25"
+              />
+              <p className="text-[11px] text-muted-foreground">Otomatis terhubung dengan tanggal lahir</p>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -300,7 +349,7 @@ export function PlayerFormDialog({
           <div className="space-y-2">
             <Label>Preferred Foot</Label>
             <Select
-              value={selectedFoot || undefined}
+              value={selectedFoot || ''}
               onValueChange={(value) =>
                 setValue(
                   'preferred_foot',

@@ -15,6 +15,7 @@ function playerPayload(data: CreatePlayerInput): FormData {
   formData.append('name', data.name);
   formData.append('primary_position', data.primary_position);
 
+  if (data.nationality) formData.append('nationality', data.nationality);
   if (data.photo) formData.append('photo', data.photo);
   if (data.date_of_birth) formData.append('date_of_birth', data.date_of_birth);
   if (data.height_cm) formData.append('height_cm', data.height_cm.toString());
