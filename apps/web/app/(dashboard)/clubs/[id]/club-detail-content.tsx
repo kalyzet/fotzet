@@ -173,8 +173,8 @@ export function ClubDetailContent({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <section aria-labelledby="squad-heading" className="space-y-4">
+      <div className="grid gap-6 xl:grid-cols-2 items-stretch">
+        <section aria-labelledby="squad-heading" className="space-y-4 flex flex-col h-full">
           <div className="flex items-center justify-between">
             <h2 id="squad-heading" className="text-section font-semibold">
               Squad Overview
@@ -183,12 +183,46 @@ export function ClubDetailContent({ id }: { id: string }) {
               Kelola Pemain
             </Button>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <StatCard icon={Users} label="Total Players" value={totalPlayers} />
+
+          <div className="grid gap-4 grid-cols-2">
             <StatCard icon={Hand} label="Goalkeepers" value={gks} />
             <StatCard icon={Shield} label="Defenders" value={defs} />
             <StatCard icon={Move} label="Midfielders" value={mids} />
             <StatCard icon={Goal} label="Forwards" value={fwds} />
+          </div>
+
+          <StatCard icon={Users} label="Total Players" value={totalPlayers} />
+
+          <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 flex flex-col flex-1">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-sm">Daftar Pemain Skuad</h3>
+              <span className="text-xs text-muted-foreground">{squad.length} pemain</span>
+            </div>
+            {squad.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic py-3 text-center">Belum ada pemain di klub ini.</p>
+            ) : (
+              <div className="space-y-2 flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                {squad.map((player) => (
+                  <div
+                    key={player.id}
+                    className="flex items-center justify-between rounded-xl bg-surface p-3 ring-1 ring-border"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-elevated text-xs font-semibold text-primary ring-1 ring-border font-mono">
+                        {player.jersey_number ?? player.name.charAt(0)}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">{player.name}</p>
+                        <p className="text-xs text-muted-foreground">{player.primary_position}</p>
+                      </div>
+                    </div>
+                    <Badge variant={player.status === "active" ? "default" : "outline"} className="text-xs">
+                      {player.primary_position}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
