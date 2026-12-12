@@ -65,63 +65,63 @@ export function FootballPitch({
   };
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#183D2B] shadow-elevated ring-1 ring-foreground/10 select-none">
+    <div className="relative aspect-[3/4] w-full max-w-md mx-auto overflow-hidden rounded-2xl bg-[#183D2B] shadow-elevated ring-1 ring-foreground/10 select-none">
       <svg
         ref={pitchRef}
-        viewBox="0 0 1050 680"
+        viewBox="0 0 680 1000"
         className="h-full w-full"
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
       >
         {/* Pitch Background Stripes */}
-        <rect width="1050" height="680" fill="#183D2B" />
+        <rect width="680" height="1000" fill="#183D2B" />
         <g fill="#143324" opacity="0.3">
-          <rect x="0" y="0" width="105" height="680" />
-          <rect x="210" y="0" width="105" height="680" />
-          <rect x="420" y="0" width="105" height="680" />
-          <rect x="630" y="0" width="105" height="680" />
-          <rect x="840" y="0" width="105" height="680" />
+          <rect x="0" y="0" width="680" height="100" />
+          <rect x="0" y="200" width="680" height="100" />
+          <rect x="0" y="400" width="680" height="100" />
+          <rect x="0" y="600" width="680" height="100" />
+          <rect x="0" y="800" width="680" height="100" />
         </g>
 
         {/* Pitch Lines */}
         <g stroke="#8CB99A" strokeWidth="3" fill="none" opacity="0.85">
           {/* Outer Boundary */}
-          <rect x="50" y="40" width="950" height="600" rx="4" />
+          <rect x="40" y="40" width="600" height="920" rx="4" />
 
           {/* Halfway Line */}
-          <line x1="525" y1="40" x2="525" y2="640" />
+          <line x1="40" y1="500" x2="640" y2="500" />
 
           {/* Center Circle */}
-          <circle cx="525" cy="340" r="91.5" />
-          <circle cx="525" cy="340" r="3" fill="#8CB99A" />
+          <circle cx="340" cy="500" r="91.5" />
+          <circle cx="340" cy="500" r="3" fill="#8CB99A" />
 
-          {/* Left Penalty Area (Goal at left x=50) */}
-          <rect x="50" y="170" width="165" height="340" />
-          {/* Left Goal Area */}
-          <rect x="50" y="248" width="55" height="184" />
-          {/* Left Penalty Spot */}
-          <circle cx="165" cy="340" r="3" fill="#8CB99A" />
-          {/* Left Penalty Arc */}
-          <path d="M 215 285 A 91.5 91.5 0 0 1 215 395" />
+          {/* Top Penalty Area (Goal at top y=40) */}
+          <rect x="170" y="40" width="340" height="165" />
+          {/* Top Goal Area */}
+          <rect x="248" y="40" width="184" height="55" />
+          {/* Top Penalty Spot */}
+          <circle cx="340" cy="125" r="3" fill="#8CB99A" />
+          {/* Top Penalty Arc */}
+          <path d="M 285 205 A 91.5 91.5 0 0 0 395 205" />
 
-          {/* Right Penalty Area (Goal at right x=1000) */}
-          <rect x="835" y="170" width="165" height="340" />
-          {/* Right Goal Area */}
-          <rect x="945" y="248" width="55" height="184" />
-          {/* Right Penalty Spot */}
-          <circle cx="885" cy="340" r="3" fill="#8CB99A" />
-          {/* Right Penalty Arc */}
-          <path d="M 835 285 A 91.5 91.5 0 0 0 835 395" />
+          {/* Bottom Penalty Area (Goal at bottom y=960) */}
+          <rect x="170" y="795" width="340" height="165" />
+          {/* Bottom Goal Area */}
+          <rect x="248" y="905" width="184" height="55" />
+          {/* Bottom Penalty Spot */}
+          <circle cx="340" cy="875" r="3" fill="#8CB99A" />
+          {/* Bottom Penalty Arc */}
+          <path d="M 285 795 A 91.5 91.5 0 0 1 395 795" />
 
           {/* Goals */}
-          <rect x="20" y="295" width="30" height="90" rx="2" />
-          <rect x="1000" y="295" width="30" height="90" rx="2" />
+          <rect x="295" y="10" width="90" height="30" rx="2" />
+          <rect x="295" y="960" width="90" height="30" rx="2" />
 
           {/* Corner Arcs */}
-          <path d="M 50 55 A 15 15 0 0 1 65 40" />
-          <path d="M 50 625 A 15 15 0 0 0 65 640" />
-          <path d="M 1000 55 A 15 15 0 0 0 985 40" />
-          <path d="M 1000 625 A 15 15 0 0 1 985 640" />
+          <path d="M 55 40 A 15 15 0 0 1 40 55" />
+          <path d="M 625 40 A 15 15 0 0 0 640 55" />
+          <path d="M 55 960 A 15 15 0 0 0 40 945" />
+          <path d="M 625 960 A 15 15 0 0 1 640 945" />
         </g>
       </svg>
 
@@ -152,7 +152,7 @@ export function FootballPitch({
                 }`}
               >
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-full shadow-lg font-bold text-xs ring-2 transition-all ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-full shadow-lg font-bold text-xs ring-2 transition-all ${
                     isSelected
                       ? "bg-amber-500 text-black ring-white shadow-amber-500/50"
                       : player
@@ -162,7 +162,7 @@ export function FootballPitch({
                 >
                   {player ? player.jersey_number : pos.position_code}
                 </div>
-                <div className="mt-1 max-w-[90px] truncate rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white shadow backdrop-blur-sm">
+                <div className="mt-1 max-w-[80px] truncate rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white shadow backdrop-blur-sm">
                   {player ? player.name.split(" ").slice(-1)[0] : pos.position_code}
                 </div>
               </div>
