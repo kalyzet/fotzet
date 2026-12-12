@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { PasswordInput } from "@/components/settings/password-input";
 import { ApiError } from "@/lib/api";
 import { updateProfile, updatePassword } from "@/lib/profile";
 import { updateProfileSchema, updatePasswordSchema } from "@/lib/validations/profile";
@@ -184,13 +185,11 @@ export function SettingsForm() {
           <form onSubmit={handlePasswordSubmit} noValidate className="mt-5 space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="password-current">Password Saat Ini</Label>
-              <Input
+              <PasswordInput
                 id="password-current"
                 name="current_password"
-                type="password"
-                className="h-10"
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={setCurrentPassword}
                 aria-invalid={Boolean(passwordErrors.current_password)}
                 aria-describedby={
                   passwordErrors.current_password ? "password-current-error" : undefined
@@ -205,13 +204,11 @@ export function SettingsForm() {
 
             <div className="space-y-1.5">
               <Label htmlFor="password-new">Password Baru</Label>
-              <Input
+              <PasswordInput
                 id="password-new"
                 name="password"
-                type="password"
-                className="h-10"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={setNewPassword}
                 aria-invalid={Boolean(passwordErrors.password)}
                 aria-describedby={passwordErrors.password ? "password-new-error" : undefined}
               />
@@ -228,13 +225,11 @@ export function SettingsForm() {
 
             <div className="space-y-1.5">
               <Label htmlFor="password-confirm">Konfirmasi Password Baru</Label>
-              <Input
+              <PasswordInput
                 id="password-confirm"
                 name="password_confirmation"
-                type="password"
-                className="h-10"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={setConfirmPassword}
                 aria-invalid={Boolean(passwordErrors.password_confirmation)}
                 aria-describedby={
                   passwordErrors.password_confirmation ? "password-confirm-error" : undefined

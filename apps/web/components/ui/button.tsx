@@ -1,5 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
+import { isValidElement } from "react"
 import { cn } from "cn"
 
 const buttonVariants = cva(
@@ -43,12 +44,19 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  render,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  // Saat render ke elemen non-button (Link, dll), Base UI butuh nativeButton=false
+  const isNonButtonRender =
+    isValidElement(render) && (render as React.ReactElement).type !== "button"
+
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      nativeButton={isNonButtonRender ? false : undefined}
+      render={render}
       {...props}
     />
   )

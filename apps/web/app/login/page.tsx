@@ -6,6 +6,7 @@ import { Zap } from "lucide-react";
 import { ApiError, warmCsrf } from "@/lib/api";
 import { fetchMe, login } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations/auth";
+import { PasswordInput } from "@/components/settings/password-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -138,15 +139,12 @@ export default function LoginPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
-              <Input
+              <PasswordInput
                 id="password"
                 name="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                className="h-10"
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={setPassword}
+                placeholder="••••••••"
                 aria-invalid={Boolean(fieldErrors.password)}
                 aria-describedby={fieldErrors.password ? "password-error" : undefined}
               />
