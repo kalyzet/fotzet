@@ -68,7 +68,7 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto" aria-label="Navigasi utama">
+      <nav className="flex flex-1 flex-col items-center gap-1" aria-label="Navigasi utama">
         <p className="sr-only">Global Workspace</p>
         {globalNav.map((item) => {
           const active =
@@ -114,7 +114,7 @@ function Tooltip({ children }: { children: React.ReactNode }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 hidden -translate-y-1/2 rounded-md bg-popover px-2.5 py-1 text-xs font-medium whitespace-nowrap text-popover-foreground opacity-0 shadow-md ring-1 ring-foreground/10 transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 invisible -translate-y-1/2 opacity-0 rounded-md bg-popover px-2.5 py-1 text-xs font-medium whitespace-nowrap text-popover-foreground shadow-md ring-1 ring-foreground/10 transition-opacity duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100"
     >
       {children}
     </span>
