@@ -1,3 +1,5 @@
+import { API_URL } from '../api';
+
 export interface Player {
   id: number;
   user_id: number;
@@ -15,6 +17,12 @@ export interface Player {
   status?: string;
   created_at: string;
   updated_at: string;
+}
+
+export function photoUrl(photoPath: string | null | undefined): string | null {
+  if (!photoPath) return null;
+  if (photoPath.startsWith('data:') || photoPath.startsWith('http')) return photoPath;
+  return `${API_URL}/storage/${photoPath}`;
 }
 
 export function parseSecondaryPositions(data: unknown): string[] {

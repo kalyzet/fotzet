@@ -198,6 +198,11 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Ikon kalender input date: hitam → putih agar cocok dengan teks terang */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    cursor: pointer;
+  }
 }
 
 /* Ambient background animations */

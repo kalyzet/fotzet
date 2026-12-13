@@ -1,5 +1,6 @@
+import Image from 'next/image';
 import { Avatar } from '@/components/ui/avatar';
-import { User } from 'lucide-react';
+import { photoUrl } from '@/lib/types/player';
 import { cn } from 'cn';
 
 interface PlayerAvatarProps {
@@ -16,32 +17,25 @@ export function PlayerAvatar({ name, photoPath, size = 'md', className }: Player
     lg: 'h-12 w-12',
   };
 
-  const iconSizes = {
-    sm: 'h-4 w-4',
-    md: 'h-5 w-5',
-    lg: 'h-6 w-6',
-  };
-
-  // Get initials from name
-  const initials = name
-    .split(' ')
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
+  const src = photoUrl(photoPath);
 
   return (
     <Avatar className={cn(sizeClasses[size], className)}>
-      {photoPath ? (
+      {src ? (
         <img
-          src={photoPath}
+          src={src}
           alt={name}
           className="h-full w-full object-cover"
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-surface-elevated text-muted-foreground">
-          {initials || <User className={iconSizes[size]} />}
-        </div>
+        <Image
+          src="/default_player.png"
+          alt={name}
+          width={48}
+          height={48}
+          unoptimized
+          className="h-full w-full object-cover"
+        />
       )}
     </Avatar>
   );

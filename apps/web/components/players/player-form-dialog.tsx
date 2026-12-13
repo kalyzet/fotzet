@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { createPlayerSchema, type CreatePlayerSchema } from '@/lib/validations/player';
-import { POSITIONS, PREFERRED_FOOT, parseSecondaryPositions, type Player } from '@/lib/types/player';
+import { POSITIONS, PREFERRED_FOOT, parseSecondaryPositions, photoUrl, type Player } from '@/lib/types/player';
 
 interface PlayerFormDialogProps {
   open: boolean;
@@ -118,7 +118,7 @@ export function PlayerFormDialog({
         secondary_positions: parseSecondaryPositions(player.secondary_positions),
       });
       if (player.photo_path) {
-        setPhotoPreview(player.photo_path);
+        setPhotoPreview(photoUrl(player.photo_path));
       }
     } else if (!open) {
       reset();
@@ -247,7 +247,7 @@ export function PlayerFormDialog({
               value={selectedPosition || ''}
               onValueChange={(value) => setValue('primary_position', value || '')}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select position" />
               </SelectTrigger>
               <SelectContent>
