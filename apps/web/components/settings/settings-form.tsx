@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { PasswordInput } from "@/components/settings/password-input";
+import { BackupSection } from "@/components/settings/backup-section";
 import { ApiError } from "@/lib/api";
 import { updateProfile, updatePassword } from "@/lib/profile";
 import { updateProfileSchema, updatePasswordSchema } from "@/lib/validations/profile";
@@ -118,7 +119,7 @@ export function SettingsForm() {
     <>
       <PageHeader
         title="Pengaturan"
-        description="Kelola profil akun dan keamanan password Anda."
+        description="Kelola profil akun, keamanan password, dan backup data Anda."
       />
 
       <div className="max-w-2xl space-y-8">
@@ -249,6 +250,10 @@ export function SettingsForm() {
             </div>
           </form>
         </section>
+
+        <Separator />
+
+        <BackupSection />
       </div>
     </>
   );

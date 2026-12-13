@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod backup;
 pub mod clubs;
 pub mod formations;
 pub mod players;

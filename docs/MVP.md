@@ -2,6 +2,26 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.2.0] — 2026-12-13
+
+### Added
+- **Backup & Restore Data** — fitur perlindungan data di halaman `/settings`:
+  - `POST /api/v1/backup` — dump seluruh database PostgreSQL ke file SQL (`pg_dump --clean --if-exists --no-owner --no-privileges`) di `apps/api/storage/backups/`, respons `201` berisi nama file, ukuran, dan timestamp.
+  - `GET /api/v1/backup` — daftar file backup terbaru.
+  - `GET /api/v1/backup/{filename}/download` — unduh file backup.
+  - `DELETE /api/v1/backup/{filename}` — hapus file backup.
+  - `POST /api/v1/backup/{filename}/restore` — pulihkan database dari file backup; berlapis pengaman: (1) wajib ketik nama file yang persis sama (`confirm`), (2) backup otomatis pra-restore (`backup-pra-restore-*.sql`) sebelum `psql` dijalankan.
+  - Validasi ketat nama file (hanya `[A-Za-z0-9._-]`, wajib `.sql`, tolak traversal path) → `404` untuk nama invalid.
+  - UI section "Backup Data" di `/settings`: tombol "Buat Backup Sekarang", tabel daftar backup (nama, ukuran, tanggal), aksi Unduh / Restore / Hapus dengan `AlertDialog` konfirmasi.
+- **Pencarian Binary PostgreSQL** — `pg_dump`/`psql` ditemukan otomatis via env `PG_BIN`, `PATH`, atau instalasi `C:\Program Files\PostgreSQL\*\bin`.
+- **Aturan Proteksi Data User** — `AGENTS.md` §3: dilarang `migrate:fresh`/`db:seed`/truncate/penghapusan data user tanpa izin eksplisit; backup wajib sebelum aksi berisiko.
+
+### Removed
+- **Database Seeder** — folder `apps/api/database/seeders/` dihapus permanen dan wiring `#[path]` di `src/lib.rs` dilepas, sehingga `db:seed` / `migrate:fresh --seed` tidak bisa lagi dijalankan (melindungi data user dari reset tak sengaja).
+
+### Tests
+- 4 test feature baru (`apps/api/tests/backup.rs`): tamu ditolak (401), create → list → download → delete, restore wajib konfirmasi nama file persis (422), nama file invalid/traversal ditolak (404).
+
 ## [1.1.0] — 2026-12-12
 
 ### Added

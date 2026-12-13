@@ -28,3 +28,12 @@ Dokumen ini berisi panduan, standar, dan instruksi operasional bagi AI agent ata
    - Setiap kali ada penambahan fitur besar, perubahan arsitektur, atau rilis baru, **wajib** mencatat perubahan tersebut ke dalam `docs/MVP.md` sebagai entri changelog yang terstruktur.
 4. **Pembaruan Dokumen:**
    - Perubahan keputusan yang berdampak pada arsitektur atau desain harus dicerminkan pada `docs/ARCHITECTURE.md`, `archive\DESIGN.md`, atau `archive\PRD.md` sesuai kebutuhan.
+
+---
+
+## 3. Aturan Proteksi Data User (WAJIB)
+
+1. **Dilarang menghapus atau menimpa data user.** Jangan pernah menjalankan `migrate:fresh`, `db:seed`, `truncate`, `DROP TABLE`, `delete_all`, atau perintah apapun yang mereset/menghapus isi database yang berisi data user — **tanpa izin eksplisit dari user**.
+2. **Seeder sudah dihapus secara sederhana.** `database/seeders/` tidak ada lagi dan wiring di `src/lib.rs` sudah dilepas; `db:seed` / `migrate:fresh --seed` seharusnya gagal. Jangan mengembalikan seeder kecuali diminta user secara eksplisit.
+3. **Backup sebelum aksi berisiko.** Sebelum melakukan aksi apa pun yang berpotensi mengubah data secara destruktif, buat backup dulu lewat fitur **Pengaturan → Backup Data** (atau `pg_dump` manual).
+4. **Perintah database yang aman:** `migrate` (menambah migrasi baru saja), `migrate:status`, dan backup/restore lewat UI `/settings`. Itu saja.

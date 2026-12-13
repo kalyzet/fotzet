@@ -16,5 +16,6 @@
 /public/build
 /public/hot
 /storage/framework/sessions/
+/storage/backups/*.sql
 /target
 Thumbs.db

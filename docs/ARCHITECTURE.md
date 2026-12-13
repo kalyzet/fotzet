@@ -148,8 +148,7 @@ football-tactical-planner/
 │       │   ├── dtos/
 │       │   └── enums/
 │       ├── database/
-│       │   ├── migrations/
-│       │   └── seeders/
+│       │   └── migrations/
 │       ├── config/
 │       ├── tests/
 │       └── Cargo.toml
