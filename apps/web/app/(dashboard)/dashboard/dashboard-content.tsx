@@ -10,6 +10,7 @@ import { StatCard } from "@/components/shared/stat-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ClubLogo } from "@/components/clubs/club-logo";
+import { PlayerAvatar } from "@/components/players/player-avatar";
 import { fetchClubs, type Club } from "@/lib/clubs";
 import { getPlayers } from "@/lib/api/players";
 import { fetchFormations } from "@/lib/formations";
@@ -168,9 +169,12 @@ export function DashboardContent() {
                   className="flex items-center justify-between rounded-xl bg-surface p-3.5 ring-1 ring-border"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-elevated text-xs font-semibold text-primary ring-1 ring-border">
-                      {player.name.charAt(0)}
-                    </div>
+                    <PlayerAvatar
+                      name={player.name}
+                      photoPath={player.photo_path}
+                      size="sm"
+                      className="h-9 w-9 shrink-0 ring-1 ring-border"
+                    />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-foreground">{player.name}</p>
                       <p className="text-xs text-muted-foreground">{player.primary_position}</p>

@@ -12,6 +12,7 @@ Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum 
   - Umur kunci dipakai saat tampil di tabel pemain dan Detail Pemain (`resolveAge`), bukan dihitung ulang dari tanggal lahir.
 
 ### Changed
+- **Avatar Recent Players di Dashboard** — daftar Recent Players pada halaman dashboard kini memakai komponen `PlayerAvatar` (foto pemain atau `/default_player.png`), sebelumnya memakai lingkaran inisial huruf manual.
 - **Status Detail Pemain** — badge status di Detail Pemain kini menampilkan **nama klub** tempat pemain aktif (sebelumnya teks generik "Aktif di Klub"); tanpa klub tetap "Free Agent".
 - **Urutan Squad Berdasarkan Posisi** — daftar pemain di Squad Overview halaman detail klub dan panel Squad pada editor formasi kini diurutkan posisi standar **GK → Defender → Midfielder → Forward (GK ke ST)**, dengan tie-break nama (`sortByPosition` di `lib/types/player.ts`).
 
