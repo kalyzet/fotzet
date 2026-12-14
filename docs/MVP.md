@@ -10,6 +10,7 @@ Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum 
   - Saat aktif, angka umur tidak lagi tersinkronisasi otomatis dengan Tanggal Lahir (edit umur tidak mengubah tanggal lahir, dan sebaliknya); saat dinonaktifkan, umur kembali sinkron dari tanggal lahir.
   - Status kunci + umur manual disimpan ke kolom JSON `attributes` pemain (`age_locked`, `manual_age`) — tanpa migrasi database.
   - Umur kunci dipakai saat tampil di tabel pemain dan Detail Pemain (`resolveAge`), bukan dihitung ulang dari tanggal lahir.
+  - Kunci internal (`age_locked`, `manual_age`) tidak ditampilkan di section "Atribut Tambahan" Detail Pemain (`visibleAttributes`); section disembunyikan bila hanya berisi kunci internal.
 
 ### Changed
 - **Avatar Recent Players di Dashboard** — daftar Recent Players pada halaman dashboard kini memakai komponen `PlayerAvatar` (foto pemain atau `/default_player.png`), sebelumnya memakai lingkaran inisial huruf manual.

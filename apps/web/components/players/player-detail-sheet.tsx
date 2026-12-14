@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { PlayerAvatar } from './player-avatar';
 import type { Player, PlayerTransfer } from '@/lib/types/player';
-import { POSITIONS, parseSecondaryPositions, resolveAge } from '@/lib/types/player';
+import { POSITIONS, parseSecondaryPositions, resolveAge, visibleAttributes } from '@/lib/types/player';
 import type { Club } from '@/lib/clubs';
 import { getPlayerTransferHistory } from '@/lib/api/players';
 
@@ -200,14 +200,14 @@ export function PlayerDetailSheet({
             </div>
           </div>
 
-          {/* Atribut Kustom (JSON) */}
-          {player.attributes && Object.keys(player.attributes).length > 0 && (
+          {/* Atribut Kustom (JSON) — kunci internal sistem tidak ditampilkan */}
+          {visibleAttributes(player.attributes).length > 0 && (
             <>
               <Separator />
               <div>
                 <h4 className="text-sm font-medium text-muted-foreground mb-3">Atribut Tambahan</h4>
                 <div className="space-y-2 rounded-xl bg-surface p-3 ring-1 ring-border">
-                  {Object.entries(player.attributes).map(([key, value]) => (
+                  {visibleAttributes(player.attributes).map(([key, value]) => (
                     <div key={key} className="flex justify-between text-sm">
                       <span className="text-muted-foreground capitalize">{key.replace(/_/g, ' ')}:</span>
                       <span className="font-medium">{String(value)}</span>

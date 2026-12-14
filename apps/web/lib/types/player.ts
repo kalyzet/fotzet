@@ -95,6 +95,19 @@ export function resolveAge(player: {
   return calculateAge(player.date_of_birth);
 }
 
+/// Kunci `attributes` yang dipakai sistem (bukan atribut buatan user)
+/// sehingga tidak ditampilkan sebagai "Atribut Tambahan".
+export const INTERNAL_ATTRIBUTE_KEYS = ['age_locked', 'manual_age'] as const;
+
+export function visibleAttributes(
+  attributes: Record<string, unknown> | null | undefined
+): [string, unknown][] {
+  if (!attributes) return [];
+  return Object.entries(attributes).filter(
+    ([key]) => !(INTERNAL_ATTRIBUTE_KEYS as readonly string[]).includes(key)
+  );
+}
+
 export interface ClubPlayer {
   id: number;
   club_id: number;
