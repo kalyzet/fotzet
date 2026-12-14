@@ -13,6 +13,7 @@ import { createFormation, DEFAULT_FORMATION_TEMPLATES, type FormationPosition } 
 import { getClubPlayers } from "@/lib/api/players";
 import type { Player } from "@/lib/types/player";
 import { FootballPitch } from "@/components/formations/football-pitch";
+import { SquadListPanel } from "@/components/formations/squad-list-panel";
 import { toast } from "sonner";
 
 export function NewFormationContent({ id }: { id: string }) {
@@ -28,6 +29,7 @@ export function NewFormationContent({ id }: { id: string }) {
   const [isDefault, setIsDefault] = useState(false);
   const [positions, setPositions] = useState<FormationPosition[]>([]);
   const [selectedPosIndex, setSelectedPosIndex] = useState<number | null>(null);
+  const [activeDragPlayerId, setActiveDragPlayerId] = useState<number | null>(null);
 
   const loadData = useCallback(() => {
     Promise.all([fetchClub(id), getClubPlayers(Number(id))])
@@ -97,6 +99,31 @@ export function NewFormationContent({ id }: { id: string }) {
     setSelectedPosIndex(null);
   };
 
+  const handleAssignPlayer = (slotIndex: number, playerId: number) => {
+    setPositions((prev) => {
+      if (slotIndex < 0 || slotIndex >= prev.length) return prev;
+      const sourceIdx = prev.findIndex((p) => p.player_id === playerId);
+      if (sourceIdx === slotIndex) return prev;
+      const next = prev.map((p) => ({ ...p }));
+      const targetOccupant = next[slotIndex].player_id ?? null;
+      if (sourceIdx >= 0) {
+        // Pemain sudah di lapangan: pindah / tukar dengan penghuni slot target
+        next[sourceIdx].player_id = targetOccupant;
+      }
+      next[slotIndex].player_id = playerId;
+      return next;
+    });
+  };
+
+  const handleUnassignPlayer = (slotIndex: number) => {
+    setPositions((prev) => {
+      if (slotIndex < 0 || slotIndex >= prev.length) return prev;
+      const next = prev.map((p) => ({ ...p }));
+      next[slotIndex].player_id = null;
+      return next;
+    });
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -134,6 +161,11 @@ export function NewFormationContent({ id }: { id: string }) {
   }
 
   const selectedPos = selectedPosIndex !== null ? positions[selectedPosIndex] : null;
+  const assignedIds = new Set(
+    positions.map((p) => p.player_id).filter((v): v is number => v != null)
+  );
+  const availablePlayers = squad.filter((p) => !assignedIds.has(p.id));
+  const assignedCount = positions.filter((p) => p.player_id != null).length;
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
@@ -272,13 +304,11 @@ export function NewFormationContent({ id }: { id: string }) {
                     value={selectedPos.player_id ?? ""}
                     onChange={(e) => {
                       const playerId = e.target.value ? Number(e.target.value) : null;
-                      setPositions((prev) => {
-                        const next = [...prev];
-                        if (next[selectedPosIndex]) {
-                          next[selectedPosIndex].player_id = playerId;
-                        }
-                        return next;
-                      });
+                      if (playerId == null) {
+                        handleUnassignPlayer(selectedPosIndex);
+                      } else {
+                        handleAssignPlayer(selectedPosIndex, playerId);
+                      }
                     }}
                   >
                     <option value="">(Kosong / Belum diisi)</option>
@@ -286,6 +316,9 @@ export function NewFormationContent({ id }: { id: string }) {
                       <option key={player.id} value={player.id}>
                         {player.jersey_number ? `#${player.jersey_number} - ` : ""}
                         {player.name} ({player.primary_position})
+                        {assignedIds.has(player.id) && player.id !== selectedPos.player_id
+                          ? " · di lapangan"
+                          : ""}
                       </option>
                     ))}
                   </select>
@@ -302,15 +335,32 @@ export function NewFormationContent({ id }: { id: string }) {
         <div className="xl:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-section font-semibold">Tactical Board</h2>
-            <span className="text-xs text-muted-foreground">Geser pemain di lapangan untuk menyesuaikan koordinat</span>
+            <span className="text-xs text-muted-foreground">
+              Geser pemain di lapangan atau seret dari list Squad
+            </span>
           </div>
-          <FootballPitch
-            positions={positions}
-            squadPlayers={squad}
-            selectedPositionIndex={selectedPosIndex}
-            onSelectPosition={setSelectedPosIndex}
-            onUpdatePositionCoords={handleUpdateCoords}
-          />
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+            <div className="min-w-0 flex-1">
+              <FootballPitch
+                positions={positions}
+                squadPlayers={squad}
+                selectedPositionIndex={selectedPosIndex}
+                onSelectPosition={setSelectedPosIndex}
+                onUpdatePositionCoords={handleUpdateCoords}
+                onAssignPlayer={handleAssignPlayer}
+                onUnassignPlayer={handleUnassignPlayer}
+                activeDragPlayerId={activeDragPlayerId}
+                onDragStateChange={setActiveDragPlayerId}
+              />
+            </div>
+            <SquadListPanel
+              players={availablePlayers}
+              assignedCount={assignedCount}
+              activeDragPlayerId={activeDragPlayerId}
+              onDragStateChange={setActiveDragPlayerId}
+              onAssignPlayer={handleAssignPlayer}
+            />
+          </div>
         </div>
       </div>
     </form>

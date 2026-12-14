@@ -2,6 +2,18 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.3.0] — 2026-12-13
+
+### Added
+- **Squad List + Drag & Drop di Tactical Board** (halaman buat/edit formasi):
+  - Panel **Squad** di sisi kanan Tactical Board berisi daftar pemain klub yang **belum** berada di lapangan, dilengkapi badge progres **`n/11 BEST XI`** dan hint seret-and-drop.
+  - **List → lapangan:** seret pemain dari list ke bidak slot — slot kosong langsung terisi; slot terisi penghuni lama otomatis kembali ke list (model swap, tidak mungkin ada pemain dobel).
+  - **Lapangan → list:** seret bidak ke panel Squad untuk mengosongkannya — bidak tetap di posisinya dengan status kosong dan pemain muncul kembali di list.
+  - **Lapangan → lapangan:** jatuhkan pada bidak lain untuk tukar posisi; jatuhkan pada area kosong untuk geser koordinat (perilaku lama tetap ada).
+  - Highlight ring pada semua bidak saat drag aktif + highlight panel Squad saat bidak lapangan di-drag.
+  - Marker bidak berisi pemain kini menampilkan **profil lingkaran (foto/default)**, **nomor punggung**, dan **label nama maks. 15 karakter** dengan animasi marquee (teks bergeser ke kiri) saat hover sehingga nama lengkap tetap terbaca.
+  - Dropdown "Pemain di Slot Ini" di panel kiri memakai aturan swap yang sama dan menandai pemain yang sudah di lapangan.
+
 ## [1.2.1] — 2026-12-13
 
 ### Added
