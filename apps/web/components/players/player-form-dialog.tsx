@@ -118,18 +118,31 @@ export function PlayerFormDialog({
 
   // Reset form when dialog opens/closes or player changes
   useEffect(() => {
-    if (open && player) {
-      reset({
-        name: player.name,
-        primary_position: player.primary_position,
-        nationality: player.nationality || '',
-        date_of_birth: player.date_of_birth || '',
-        height_cm: player.height_cm || undefined,
-        weight_kg: player.weight_kg || undefined,
-        preferred_foot:
-          PREFERRED_FOOT.find((foot) => foot.value === player.preferred_foot)?.value,
-        secondary_positions: parseSecondaryPositions(player.secondary_positions),
-      });
+    if (!open) {
+      reset();
+      setPhotoPreview(null);
+      setAgeInput('');
+      setAgeLocked(false);
+      return;
+    }
+    if (player) {
+      // `keepDefaultValues: true` wajib — tanpa itu, reset(values) mengganti
+      // defaultValues form sehingga reset() berikutnya (saat tutup) justru
+      // mengembalikan data pemain ini, dan Add Player ikut terisi data lama.
+      reset(
+        {
+          name: player.name,
+          primary_position: player.primary_position,
+          nationality: player.nationality || '',
+          date_of_birth: player.date_of_birth || '',
+          height_cm: player.height_cm || undefined,
+          weight_kg: player.weight_kg || undefined,
+          preferred_foot:
+            PREFERRED_FOOT.find((foot) => foot.value === player.preferred_foot)?.value,
+          secondary_positions: parseSecondaryPositions(player.secondary_positions),
+        },
+        { keepDefaultValues: true }
+      );
       if (player.photo_path) {
         setPhotoPreview(photoUrl(player.photo_path));
       }
@@ -143,7 +156,8 @@ export function PlayerFormDialog({
           setAgeInput(String(manualAge));
         }
       }
-    } else if (!open) {
+    } else {
+      // Add Player: selalu mulai dari defaultValues kosong.
       reset();
       setPhotoPreview(null);
       setAgeInput('');

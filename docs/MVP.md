@@ -13,6 +13,9 @@ Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum 
     - `resolveAge()` membaca umur kunci lewat `parseAttributes` (aman terhadap data string).
     - Form dialog (baca & simpan): status Kunci Umur dipulihkan dari `parseAttributes`; saat simpan, hanya atribut custom yang disalin (key internal diisi ulang dari form, key numerik korupsi dibuang) — **self-healing**: pemain tersimpan ulang otomatis membersihkan datanya.
     - Tipe `Player.attributes` dilebarkan menjadi `Record<string, unknown> | string | null`.
+- **Dialog Add Player masih terisi data pemain terakhir yang diedit** — akar masalah: `reset(values)` pada react-hook-form **menjadikan values tersebut defaultValues baru** (lihat `_reset`: `_defaultValues = updatedValues`), sehingga `reset()` tanpa argumen saat dialog ditutup justru mengembalikan data pemain terakhir, dan saat Add Player dibuka form tidak di-reset (tidak ada branch yang cocok). Perbaikan di `player-form-dialog.tsx`:
+  - Saat edit: `reset(data, { keepDefaultValues: true })` agar data pemain tidak pernah menggantikan defaultValues.
+  - Efek dirapikan jadi tiga cabang eksplisit: tutup → reset; buka-edit → isi data; buka-Add → `reset()` ke defaultValues kosong + bersihkan pratinjau foto/umur.
 
 ### Tests
 - Test feature baru `form_encoded_json_fields_are_stored_as_real_json` (`apps/api/tests/players.rs`): POST + PUT via `.form()` (urlencoded, meniru FormData) dengan `attributes`/`secondary_positions` sebagai teks JSON — respons wajib berupa objek/array asli. 13 test players lolos.
