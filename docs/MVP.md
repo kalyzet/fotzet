@@ -2,6 +2,13 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.1] — 2026-12-13
+
+### Added
+- **Avatar Default Klub** — `assets/default_club.jpg` disalin ke `apps/web/public/default_club.jpg` dan ditampilkan sebagai gambar alternatif untuk klub yang belum memiliki logo (sebelumnya inisial huruf/huruf pertama).
+- Komponen baru `ClubLogo` (`components/clubs/club-logo.tsx`): profil **lingkaran** (`rounded-full`, meniru avatar pemain) berukuran `sm`/`md`/`lg`, memakai logo klub bila ada, jika tidak memakai `/default_club.jpg`.
+- Penerapan di kartu klub (`ClubCard`), daftar klub dashboard, header detail klub (ukuran `lg`), dan pratinjau logo pada form edit club ikut dipotong lingkaran.
+
 ## [1.4.0] — 2026-12-13
 
 ### Added

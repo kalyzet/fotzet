@@ -9,7 +9,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { StatCard } from "@/components/shared/stat-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { fetchClubs, logoUrl, type Club } from "@/lib/clubs";
+import { ClubLogo } from "@/components/clubs/club-logo";
+import { fetchClubs, type Club } from "@/lib/clubs";
 import { getPlayers } from "@/lib/api/players";
 import { fetchFormations } from "@/lib/formations";
 import { fetchTactics } from "@/lib/tactics";
@@ -109,7 +110,6 @@ export function DashboardContent() {
           ) : (
             <div className="space-y-3">
               {clubs.map((club) => {
-                const logo = logoUrl(club.logo_path);
                 return (
                   <Link
                     key={club.id}
@@ -117,13 +117,7 @@ export function DashboardContent() {
                     className="group flex items-center justify-between rounded-xl bg-surface p-4 transition-colors hover:bg-surface-hover ring-1 ring-border"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-surface-elevated font-semibold text-primary ring-1 ring-border overflow-hidden">
-                        {logo ? (
-                          <img src={logo} alt={club.name} className="h-full w-full object-cover" />
-                        ) : (
-                          club.name.charAt(0)
-                        )}
-                      </div>
+                      <ClubLogo name={club.name} logoPath={club.logo_path} />
                       <div className="min-w-0">
                         <h3 className="truncate font-medium text-foreground group-hover:text-primary transition-colors">
                           {club.name}

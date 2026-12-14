@@ -10,13 +10,14 @@ import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, fetchClub, logoUrl, type Club } from "@/lib/clubs";
+import { formatDate, fetchClub, type Club } from "@/lib/clubs";
 import { getClubPlayers } from "@/lib/api/players";
 import type { Player } from "@/lib/types/player";
 import { fetchFormations, type Formation } from "@/lib/formations";
 import { fetchTactics, type Tactic } from "@/lib/tactics";
 import { FootballPitch } from "@/components/formations/football-pitch";
 import { EditSquadDialog } from "@/components/clubs/edit-squad-dialog";
+import { ClubLogo } from "@/components/clubs/club-logo";
 
 type Status =
   | { kind: "loading" }
@@ -28,15 +29,6 @@ type Status =
       formations: Formation[];
       tactics: Tactic[];
     };
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function ClubDetailContent({ id }: { id: string }) {
   const [status, setStatus] = useState<Status>({ kind: "loading" });
@@ -112,7 +104,6 @@ export function ClubDetailContent({ id }: { id: string }) {
   }
 
   const { club, squad, formations, tactics } = status;
-  const logo = logoUrl(club.logo_path);
 
   // List sudah diurutkan backend berdasarkan updated_at DESC
   const latestTactic = tactics[0] ?? null;
@@ -155,21 +146,7 @@ export function ClubDetailContent({ id }: { id: string }) {
       />
 
       <div className="mb-7 flex flex-wrap items-center gap-4 rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
-        {logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={logo}
-            alt={`Logo ${club.name}`}
-            className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-foreground/10"
-          />
-        ) : (
-          <span
-            aria-hidden
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-surface-hover text-xl font-semibold text-primary"
-          >
-            {initials(club.name)}
-          </span>
-        )}
+        <ClubLogo name={club.name} logoPath={club.logo_path} size="lg" />
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">{club.category}</Badge>

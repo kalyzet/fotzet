@@ -1,41 +1,17 @@
 import Link from "next/link";
 import { Shield } from "lucide-react";
+import { ClubLogo } from "@/components/clubs/club-logo";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, logoUrl, type Club } from "@/lib/clubs";
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
+import { formatDate, type Club } from "@/lib/clubs";
 
 export function ClubCard({ club }: { club: Club }) {
-  const logo = logoUrl(club.logo_path);
-
   return (
     <Link
       href={`/clubs/${club.id}`}
       className="group flex flex-col rounded-2xl bg-card p-5 ring-1 ring-foreground/10 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-elevated focus-visible:outline-2 focus-visible:outline-ring"
     >
       <div className="flex items-start gap-3.5">
-        {logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={logo}
-            alt={`Logo ${club.name}`}
-            className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-foreground/10"
-          />
-        ) : (
-          <span
-            aria-hidden
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-hover text-sm font-semibold text-primary"
-          >
-            {initials(club.name)}
-          </span>
-        )}
+        <ClubLogo name={club.name} logoPath={club.logo_path} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="truncate text-card-title font-semibold group-hover:text-primary">

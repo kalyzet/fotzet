@@ -230,7 +230,7 @@ export function ClubForm({ club }: ClubFormProps) {
             <img
               src={previewLogo ?? currentLogo ?? undefined}
               alt="Pratinjau logo"
-              className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-foreground/10"
+              className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-foreground/10"
             />
           )}
           <Input
