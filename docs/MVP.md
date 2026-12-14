@@ -15,7 +15,10 @@ Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum 
     - Tipe `Player.attributes` dilebarkan menjadi `Record<string, unknown> | string | null`.
 - **Dialog Add Player masih terisi data pemain terakhir yang diedit** — akar masalah: `reset(values)` pada react-hook-form **menjadikan values tersebut defaultValues baru** (lihat `_reset`: `_defaultValues = updatedValues`), sehingga `reset()` tanpa argumen saat dialog ditutup justru mengembalikan data pemain terakhir, dan saat Add Player dibuka form tidak di-reset (tidak ada branch yang cocok). Perbaikan di `player-form-dialog.tsx`:
   - Saat edit: `reset(data, { keepDefaultValues: true })` agar data pemain tidak pernah menggantikan defaultValues.
-  - Efek dirapikan jadi tiga cabang eksplisit: tutup → reset; buka-edit → isi data; buka-Add → `reset()` ke defaultValues kosong + bersihkan pratinjau foto/umur.
+      - Efek dirapikan jadi tiga cabang eksplisit: tutup → reset; buka-edit → isi data; buka-Add → `reset()` ke defaultValues kosong + bersihkan pratinjau foto/umur.
+
+### Changed
+- **Posisi tombol close notifikasi** — tombol `X` pada toast (sonner `closeButton`) kini berada di **pojok kanan atas** notifikasi (bawaan sonner: pojok kiri atas). Override variabel CSS `--toast-close-button-*` di `app/globals.css` dengan selector lebih spesifik agar menang atas CSS sonner yang disuntik runtime.
 
 ### Tests
 - Test feature baru `form_encoded_json_fields_are_stored_as_real_json` (`apps/api/tests/players.rs`): POST + PUT via `.form()` (urlencoded, meniru FormData) dengan `attributes`/`secondary_positions` sebagai teks JSON — respons wajib berupa objek/array asli. 13 test players lolos.

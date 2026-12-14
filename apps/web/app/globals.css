@@ -240,3 +240,14 @@
   0% { transform: translateX(calc(-25% + 45px)); }
   100% { transform: translateX(calc(-75% + 45px)); }
 }
+
+/* Tombol close toast (sonner) dipindah ke pojok KANAN atas notifikasi —
+   bawaannya di pojok kiri (left: 0, translate(-35%,-35%)).
+   Selector `html [data-sonner-toaster]` lebih spesifik dari aturan sonner
+   yang disuntik runtime, jadi menang tanpa urutan stylesheet.
+   `start: auto` mencegah warisan `left: 0` dari html[dir='ltr']. */
+html [data-sonner-toaster][dir='ltr'] {
+  --toast-close-button-start: auto;
+  --toast-close-button-end: 0;
+  --toast-close-button-transform: translate(35%, -35%);
+}
