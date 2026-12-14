@@ -12,6 +12,8 @@ import { fetchClub, type Club } from "@/lib/clubs";
 import { fetchTactic, createScenario, updateScenario, deleteScenario, fetchDocument, updateDocument, type Tactic, type Scenario, type TacticalDocumentJson } from "@/lib/tactics";
 import { getClubPlayers } from "@/lib/api/players";
 import type { Player } from "@/lib/types/player";
+import { SquadListPanel } from "@/components/formations/squad-list-panel";
+import { TacticalBoard } from "@/components/tactics/tactical-board";
 import { toast } from "sonner";
 
 export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticId: string }) {
@@ -28,6 +30,9 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackStep, setPlaybackStep] = useState(0);
   const [isPresentationMode, setIsPresentationMode] = useState(false);
+
+  // Drag state antara panel squad dan tactical board
+  const [activeDragPlayerId, setActiveDragPlayerId] = useState<number | null>(null);
 
   const loadData = useCallback(() => {
     Promise.all([fetchClub(id), getClubPlayers(Number(id)), fetchTactic(tacticId)])
@@ -150,6 +155,47 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     setIsDirty(true);
   };
 
+  const handleMovePiece = (index: number, x: number, y: number) => {
+    setDoc((d) =>
+      d
+        ? {
+            ...d,
+            players: (d.players ?? []).map((p, i) =>
+              i === index ? { ...p, position: { x, y } } : p
+            ),
+          }
+        : d
+    );
+    setIsDirty(true);
+  };
+
+  const handleMoveBall = (x: number, y: number) => {
+    setDoc((d) => (d ? { ...d, ball: { ...d.ball, position: { x, y } } } : d));
+    setIsDirty(true);
+  };
+
+  const handleDropPlayerToBoard = (playerId: number, x: number, y: number) => {
+    setDoc((d) =>
+      d
+        ? {
+            ...d,
+            players: [
+              ...(d.players ?? []),
+              { playerId, slot: `board-${playerId}`, position: { x, y } },
+            ],
+          }
+        : d
+    );
+    setIsDirty(true);
+  };
+
+  const handleReturnPieceToSquad = (index: number) => {
+    setDoc((d) =>
+      d ? { ...d, players: (d.players ?? []).filter((_, i) => i !== index) } : d
+    );
+    setIsDirty(true);
+  };
+
   const handleAddInstruction = (text: string) => {
     if (!doc || !text.trim()) return;
     setDoc({
@@ -181,6 +227,10 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
   }
 
   const activeScenario = tactic.scenarios.find((s) => s.id === activeScenarioId);
+
+  const pieces = doc.players ?? [];
+  const placedPlayerIds = new Set(pieces.map((p) => Number(p.playerId)));
+  const availablePlayers = squad.filter((p) => !placedPlayerIds.has(p.id));
 
   return (
     <div className="space-y-6">
@@ -284,144 +334,53 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
         </div>
       </div>
 
-      {/* Scenario Tabs & Creator */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {tactic.scenarios.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => handleSelectScenario(s)}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
-                s.id === activeScenarioId
-                  ? "bg-primary text-primary-foreground shadow"
-                  : "bg-card text-foreground ring-1 ring-foreground/10 hover:bg-surface-hover"
-              }`}
-            >
-              <span>{s.name}</span>
-              {tactic.scenarios.length > 1 && s.id === activeScenarioId && (
-                <span
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteScenario(s.id);
-                  }}
-                  className="ml-1 text-xs hover:text-destructive"
-                >
-                  ×
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleAddScenario} className="flex items-center gap-2">
-          <Input
-            value={newScenarioName}
-            onChange={(e) => setNewScenarioName(e.target.value)}
-            placeholder="Nama Skenario Baru..."
-            className="h-9 w-44"
-            maxLength={50}
-          />
-          <Button type="submit" variant="outline" size="sm" className="h-9">
-            <Plus className="h-4 w-4 mr-1" />
-            Tambah Skenario
-          </Button>
-        </form>
-      </div>
-
-      {/* Main Workspace Layout */}
+      {/* Main Workspace Layout: menu di kiri, lapangan di kanan */}
       <div className="grid gap-6 xl:grid-cols-3">
-        {/* Tactical Board & Animation Timeline Toolbar */}
-        <div className="xl:col-span-2 space-y-4">
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#183D2B] shadow-elevated ring-1 ring-foreground/10 select-none p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-white/85 text-xs font-medium">
-              <span className="bg-black/40 px-2.5 py-1 rounded-md backdrop-blur-sm">
-                Skenario: {activeScenario?.name} {isPlaying && `(Playing Step ${playbackStep + 1})`}
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 text-xs bg-black/40 text-white border-white/20 hover:bg-black/60"
-                  onClick={handleToggleBall}
-                >
-                  Bola: {doc.ball.visible ? "Aktif" : "Nonaktif"}
-                </Button>
-              </div>
-            </div>
-
-            {/* Simulated Pitch Grid & Markers */}
-            <div className="relative flex-1 flex items-center justify-center border border-[#8CB99A]/30 rounded-xl my-3">
-              <div className="absolute inset-0 flex items-center justify-center opacity-20">
-                <div className="w-full h-px bg-[#8CB99A]" />
-                <div className="absolute h-full w-px bg-[#8CB99A]" />
-                <div className="absolute h-32 w-32 rounded-full border border-[#8CB99A]" />
-              </div>
-
-              {/* Ball Marker */}
-              {doc.ball.visible && (
-                <div
-                  style={{ left: `${doc.ball.position.x}%`, top: `${doc.ball.position.y}%` }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-white ring-2 ring-black flex items-center justify-center text-[10px] font-bold text-black shadow-lg"
-                >
-                  ⚽
-                </div>
-              )}
-
-              {/* Pitch central helper message */}
-              <div className="text-center text-white/60 text-sm pointer-events-none">
-                <p className="font-medium">Tactical Board Active</p>
-                <p className="text-xs opacity-75">Gunakan kontrol timeline di bawah untuk memutar animasi skenario.</p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-white/60 text-xs">
-              <span>Schema Version: {doc.schemaVersion}</span>
-              <span>Orientasi: {doc.metadata.orientation}</span>
-            </div>
-          </div>
-
-          {/* Animation Timeline Playback Toolbar (Phase 7) */}
-          <div className="flex items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-            <div className="flex items-center gap-2">
-              <Button
-                variant={isPlaying ? "default" : "outline"}
-                size="sm"
-                onClick={() => setIsPlaying(!isPlaying)}
-              >
-                {isPlaying ? <Pause className="h-4 w-4 mr-1.5" /> : <Play className="h-4 w-4 mr-1.5" />}
-                {isPlaying ? "Jeda" : "Putar"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setPlaybackStep(0);
-                }}
-              >
-                <RotateCcw className="h-4 w-4 mr-1.5" />
-                Reset
-              </Button>
-            </div>
-
-            <div className="flex items-center gap-3 flex-1 max-w-xs px-4">
-              <span className="text-xs font-mono text-muted-foreground">Langkah {playbackStep + 1}/4</span>
-              <input
-                type="range"
-                min="0"
-                max="3"
-                value={playbackStep}
-                onChange={(e) => setPlaybackStep(Number(e.target.value))}
-                className="w-full accent-primary cursor-pointer"
-              />
-            </div>
-
-            <span className="text-xs text-muted-foreground">Durasi: 6.0s</span>
-          </div>
-        </div>
-
-        {/* Side Panel: Instructions & Settings */}
+        {/* Left Panel: Skenario, Instruksi Taktik, Pengaturan Skenario */}
         <div className="space-y-6">
+          <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-4">
+            <h2 className="font-semibold text-section">Skenario</h2>
+            <div className="flex flex-wrap gap-2">
+              {tactic.scenarios.map((s) => (
+                <button
+                  key={s.id}
+                  onClick={() => handleSelectScenario(s)}
+                  className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
+                    s.id === activeScenarioId
+                      ? "bg-primary text-primary-foreground shadow"
+                      : "bg-card text-foreground ring-1 ring-foreground/10 hover:bg-surface-hover"
+                  }`}
+                >
+                  <span>{s.name}</span>
+                  {tactic.scenarios.length > 1 && s.id === activeScenarioId && (
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteScenario(s.id);
+                      }}
+                      className="ml-1 text-xs hover:text-destructive"
+                    >
+                      ×
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <form onSubmit={handleAddScenario} className="flex items-center gap-2">
+              <Input
+                value={newScenarioName}
+                onChange={(e) => setNewScenarioName(e.target.value)}
+                placeholder="Nama Skenario Baru..."
+                className="h-9 min-w-0 flex-1"
+                maxLength={50}
+              />
+              <Button type="submit" variant="outline" size="sm" className="h-9 shrink-0">
+                <Plus className="h-4 w-4 mr-1" />
+                Tambah Skenario
+              </Button>
+            </form>
+          </section>
+
           <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-4">
             <h2 className="font-semibold text-section">Instruksi Taktik</h2>
             <div className="space-y-2">
@@ -474,6 +433,102 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
               <p>Jumlah pemain skuad terhubung: <strong className="text-foreground">{squad.length}</strong></p>
             </div>
           </section>
+        </div>
+
+        {/* Right: Tactical Board vertikal + Panel Squad + Animation Timeline Toolbar */}
+        <div className="xl:col-span-2 space-y-4">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+            <div className="min-w-0 flex-1">
+              <TacticalBoard
+                pieces={pieces}
+                ball={doc.ball}
+                squadPlayers={squad}
+                activeDragPlayerId={activeDragPlayerId}
+                onDragStateChange={setActiveDragPlayerId}
+                onMovePiece={handleMovePiece}
+                onMoveBall={handleMoveBall}
+                onReturnPiece={handleReturnPieceToSquad}
+              >
+                {/* Header overlay: skenario aktif + toggle bola */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 p-3 text-white/85 text-xs font-medium">
+                  <span className="bg-black/40 px-2.5 py-1 rounded-md backdrop-blur-sm">
+                    Skenario: {activeScenario?.name} {isPlaying && `(Playing Step ${playbackStep + 1})`}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="pointer-events-auto h-7 text-xs bg-black/40 text-white border-white/20 hover:bg-black/60"
+                    onClick={handleToggleBall}
+                  >
+                    Bola: {doc.ball.visible ? "Aktif" : "Nonaktif"}
+                  </Button>
+                </div>
+
+                {/* Pesan bantu di tengah lapangan */}
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div className="text-center text-white/50 text-sm">
+                    <p className="font-medium">Tactical Board Active</p>
+                    <p className="text-xs opacity-75">Seret pemain dari panel squad untuk menempatkan bidak.</p>
+                  </div>
+                </div>
+
+                {/* Footer overlay: metadata dokumen */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-between px-4 pb-3 text-white/60 text-xs">
+                  <span>Schema Version: {doc.schemaVersion}</span>
+                  <span>Orientasi: {doc.metadata.orientation}</span>
+                </div>
+              </TacticalBoard>
+            </div>
+
+            <SquadListPanel
+              players={availablePlayers}
+              assignedCount={pieces.length}
+              badgeLabel={`${pieces.length} di lapangan`}
+              hint="Seret pemain ke lapangan untuk menempatkan bidak"
+              activeDragPlayerId={activeDragPlayerId}
+              onDragStateChange={setActiveDragPlayerId}
+              onDropOnBoard={handleDropPlayerToBoard}
+            />
+          </div>
+
+          {/* Animation Timeline Playback Toolbar (Phase 7) */}
+          <div className="flex items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+            <div className="flex items-center gap-2">
+              <Button
+                variant={isPlaying ? "default" : "outline"}
+                size="sm"
+                onClick={() => setIsPlaying(!isPlaying)}
+              >
+                {isPlaying ? <Pause className="h-4 w-4 mr-1.5" /> : <Play className="h-4 w-4 mr-1.5" />}
+                {isPlaying ? "Jeda" : "Putar"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsPlaying(false);
+                  setPlaybackStep(0);
+                }}
+              >
+                <RotateCcw className="h-4 w-4 mr-1.5" />
+                Reset
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-3 flex-1 max-w-xs px-4">
+              <span className="text-xs font-mono text-muted-foreground">Langkah {playbackStep + 1}/4</span>
+              <input
+                type="range"
+                min="0"
+                max="3"
+                value={playbackStep}
+                onChange={(e) => setPlaybackStep(Number(e.target.value))}
+                className="w-full accent-primary cursor-pointer"
+              />
+            </div>
+
+            <span className="text-xs text-muted-foreground">Durasi: 6.0s</span>
+          </div>
         </div>
       </div>
     </div>

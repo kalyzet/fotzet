@@ -11,6 +11,12 @@ interface SquadListPanelProps {
   activeDragPlayerId?: number | null;
   onDragStateChange?: (playerId: number | null) => void;
   onAssignPlayer?: (slotIndex: number, playerId: number) => void;
+  /** Workspace taktik: drop pemain di area lapangan bebas (koordinat % 5–95). */
+  onDropOnBoard?: (playerId: number, x: number, y: number) => void;
+  /** Teks badge pengganti "{n}/11 BEST XI". */
+  badgeLabel?: string;
+  /** Teks petunjuk pengganti. */
+  hint?: string;
 }
 
 export function SquadListPanel({
@@ -19,6 +25,9 @@ export function SquadListPanel({
   activeDragPlayerId = null,
   onDragStateChange,
   onAssignPlayer,
+  onDropOnBoard,
+  badgeLabel,
+  hint,
 }: SquadListPanelProps) {
   const [ghost, setGhost] = React.useState<{
     player: Player;
@@ -80,6 +89,23 @@ export function SquadListPanel({
       const slotIdx = findSlotAtPoint(e.clientX, e.clientY);
       if (slotIdx !== null) onAssignPlayer(slotIdx, player.id);
     }
+    if (wasDrag && onDropOnBoard) {
+      const board = document
+        .elementFromPoint(e.clientX, e.clientY)
+        ?.closest("[data-tactical-board]");
+      if (board) {
+        const r = board.getBoundingClientRect();
+        const x = Math.max(
+          5,
+          Math.min(95, Math.round(((e.clientX - r.left) / r.width) * 100 * 10) / 10)
+        );
+        const y = Math.max(
+          5,
+          Math.min(95, Math.round(((e.clientY - r.top) / r.height) * 100 * 10) / 10)
+        );
+        onDropOnBoard(player.id, x, y);
+      }
+    }
   };
 
   const handleItemPointerCancel = () => endDrag();
@@ -97,11 +123,11 @@ export function SquadListPanel({
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Squad</h3>
           <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
-            {assignedCount}/11 BEST XI
+            {badgeLabel ?? `${assignedCount}/11 BEST XI`}
           </span>
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Seret pemain ke bidak di lapangan
+          {hint ?? "Seret pemain ke bidak di lapangan"}
         </p>
 
         {isDropZone ? (

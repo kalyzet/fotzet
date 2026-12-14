@@ -2,6 +2,29 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.7] — 2026-12-14
+
+### Added
+- **Panel Squad di sebelah kanan Tactical Board** — daftar pemain skuad (diurutkan per posisi) tampil di samping lapangan; badge `{n} di lapangan`. Pemain yang sudah menjadi bidak otomatis hilang dari list dan **kembali muncul** saat bidak-nya di-drop ke panel.
+- **Drag pemain squad → lapangan menjadi bidak** — sistem drag sama persis halaman formations (pointer capture, threshold 16px, ghost mengikuti kursor, deteksi drop via `elementFromPoint`); drop bebas di mana pun di lapangan (koordinat % 5–95) membuat bidak baru di titik tersebut. Bidak tersimpan di `doc.players[]` dokumen skenario (ikut tersimpan saat **Simpan Taktik**).
+- **Drag bidak** — geser posisi bebas (tanpa tukar pemain); drop ke panel squad mengembalikan pemain ke list dan menghapus bidak. Pemain yang sudah di lapangan tidak bisa didrag dari list (anti-duplikat).
+- **Bola dapat digeser** — marker ⚽ kini draggable dengan sistem drag yang sama (threshold + clamp 5–95, tahan koordinat saat di atas panel squad); toggle Bola tetap di header lapangan.
+- Komponen baru `components/tactics/tactical-board.tsx` — tactical board interaktif (bidak + bola) yang memakai `PitchField` bersama halaman formations.
+
+### Changed
+- `SquadListPanel` (formations) mendapat props opsional `onDropOnBoard`, `badgeLabel`, `hint` — perilaku halaman formations tidak berubah (default tetap slot `data-slot-index` + badge "n/11 BEST XI").
+- Overlay header/footer lapangan kini `pointer-events-none` (hanya tombol Bola yang `pointer-events-auto`) agar area atas lapangan tetap bisa digunakan untuk drag bidak/bola.
+
+## [1.4.6] — 2026-12-14
+
+### Changed
+- **Tactical Board workspace taktik dibuat vertikal** — lapangan simulasi (grid sederhana) diganti lapangan vertikal `aspect-[3/4]` dengan markup SVG yang **sama persis** halaman formations (stripes, garis tengah, kotak penalti, gawang, sudut). Overlay tetap ada di dalam lapangan: label skenario + toggle Bola (atas), pesan bantu (tengah), Schema Version/Orientasi (bawah).
+- **Layout workspace ditukar** — mengikuti pola halaman formations (`xl:grid-cols-3`):
+  - **Kiri (1 kolom):** section **Skenario** (tabs + form "Tambah Skenario" — sebelumnya baris full-width di atas), **Instruksi Taktik**, dan **Pengaturan Skenario**.
+  - **Kanan (2 kolom):** Tactical Board vertikal + toolbar animasi timeline.
+  - Toolbar atas (Kembali/Simpan/Export/Mode Presentasi) tidak berubah.
+- **Komponen baru `components/formations/pitch-field.tsx`** — SVG lapangan bersama; `FootballPitch` (formations) kini memakai komponen ini sehingga tampilan lapangan formations & taktik dijamin identik.
+
 ## [1.4.5] — 2026-12-14
 
 ### Added
