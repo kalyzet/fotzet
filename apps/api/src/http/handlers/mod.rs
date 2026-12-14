@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod backup;
 pub mod clubs;
+pub mod database;
 pub mod formations;
 pub mod players;
 pub mod profile;

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Settings } from "lucide-react";
+import { Database, LogOut, Settings } from "lucide-react";
 import { cn } from "cn";
 import {
   DropdownMenu,
@@ -57,6 +57,13 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
           >
             <Settings aria-hidden className="h-4 w-4" />
             Pengaturan
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => router.push("/database")}
+            className="gap-2"
+          >
+            <Database aria-hidden className="h-4 w-4" />
+            Database
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={onLogout}

@@ -2,7 +2,7 @@ use laravel::auth::Authenticate;
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::http::handlers::{auth, backup, clubs, formations, players, profile, squads, tactics, transfers};
+use crate::http::handlers::{auth, backup, clubs, database, formations, players, profile, squads, tactics, transfers};
 
 pub fn routes(route: &mut Router) {
     route.get("/api/v1/version", async || Json(json!({ "laravel": laravel::VERSION })));
@@ -71,5 +71,9 @@ pub fn routes(route: &mut Router) {
         route.get("/api/v1/backup/{filename}/download", backup::download);
         route.post("/api/v1/backup/{filename}/restore", backup::restore);
         route.delete("/api/v1/backup/{filename}", backup::destroy);
+
+        // Database Browser (read-only)
+        route.get("/api/v1/database/tables", database::tables);
+        route.get("/api/v1/database/tables/{table}/rows", database::rows);
     });
 }

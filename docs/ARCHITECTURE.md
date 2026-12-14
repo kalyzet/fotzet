@@ -1075,6 +1075,18 @@ PUT    /api/v1/scenarios/{scenario}/document
 POST   /api/v1/scenarios/{scenario}/analyze
 ```
 
+### Database Browser (Read-Only)
+
+```text
+GET    /api/v1/database/tables
+GET    /api/v1/database/tables/{table}/rows
+```
+
+- Hanya-baca: tidak ada endpoint yang mengubah atau menghapus data.
+- `rows` menerima `?limit=` (default 50, maksimum 100) dan `?offset=` (default 0).
+- Nama tabel divalidasi terhadap `information_schema.tables` (skema `public`, `BASE TABLE`) sebelum identifier di-embed ke SQL; tabel tak dikenal menghasilkan `404`.
+- Nilai kolom bernama `password` selalu ditampilkan sebagai `•••` di respons.
+
 Endpoint merupakan rancangan awal dan dapat disesuaikan selama implementasi.
 
 ## 8.3. API Security

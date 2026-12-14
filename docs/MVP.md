@@ -2,6 +2,19 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.0] — 2026-12-13
+
+### Added
+- **Database Browser** (halaman `/database`, akses via item "Database" di dropdown akun pada sidebar — Pengaturan, Database, Keluar):
+  - `GET /api/v1/database/tables` — daftar tabel skema `public` lengkap dengan jumlah baris per tabel.
+  - `GET /api/v1/database/tables/{table}/rows?limit=&offset=` — metadata kolom (nama, tipe data, nullable), total baris, dan isi baris sebagai JSON (limit default 50, di-cap maks. 100, offset ≥ 0).
+  - **Read-only penuh:** tidak ada endpoint yang mengubah atau menghapus data apa pun.
+  - Keamanan: nama tabel divalidasi terhadap `information_schema.tables` sebelum di-embed ke SQL (escape identifier `"`), seluruh endpoint wajib autentikasi, dan nilai kolom bernama `password` selalu ditampilkan sebagai `•••`.
+  - UI: panel kiri daftar tabel + badge jumlah baris; panel kanan menampilkan nama tabel, badge total, chip kolom (`nama · tipe`), tabel data (scroll horizontal, header sticky, sel ter-truncate dengan tooltip, `NULL` miring, nilai object/JSON di-stringify), dan footer paginasi "Baris X–Y dari N" dengan tombol Sebelumnya/Berikutnya; state loading (skeleton), empty state, dan error via toast.
+
+### Tests
+- 6 test feature baru (`apps/api/tests/database.rs`): tamu ditolak (401), daftar tabel + row count, respons rows (kolom/data/total), tabel tak dikenal (404), limit di-cap 100, dan masking password.
+
 ## [1.3.0] — 2026-12-13
 
 ### Added
