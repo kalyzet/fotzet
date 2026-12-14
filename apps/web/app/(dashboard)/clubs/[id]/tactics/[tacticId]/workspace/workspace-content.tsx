@@ -454,28 +454,19 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                   <span className="bg-black/40 px-2.5 py-1 rounded-md backdrop-blur-sm">
                     Skenario: {activeScenario?.name} {isPlaying && `(Playing Step ${playbackStep + 1})`}
                   </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="pointer-events-auto h-7 text-xs bg-black/40 text-white border-white/20 hover:bg-black/60"
+                  <button
+                    type="button"
                     onClick={handleToggleBall}
+                    aria-pressed={doc.ball.visible}
+                    title={doc.ball.visible ? "Sembunyikan bola" : "Tampilkan bola"}
+                    className={`pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full text-lg backdrop-blur-sm transition-all ${
+                      doc.ball.visible
+                        ? "bg-primary/25 ring-2 ring-primary shadow-[0_0_14px_rgba(183,243,107,0.6)]"
+                        : "bg-black/40 opacity-50 ring-1 ring-white/20 hover:opacity-80"
+                    }`}
                   >
-                    Bola: {doc.ball.visible ? "Aktif" : "Nonaktif"}
-                  </Button>
-                </div>
-
-                {/* Pesan bantu di tengah lapangan */}
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <div className="text-center text-white/50 text-sm">
-                    <p className="font-medium">Tactical Board Active</p>
-                    <p className="text-xs opacity-75">Seret pemain dari panel squad untuk menempatkan bidak.</p>
-                  </div>
-                </div>
-
-                {/* Footer overlay: metadata dokumen */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-between px-4 pb-3 text-white/60 text-xs">
-                  <span>Schema Version: {doc.schemaVersion}</span>
-                  <span>Orientasi: {doc.metadata.orientation}</span>
+                    ⚽
+                  </button>
                 </div>
               </TacticalBoard>
             </div>

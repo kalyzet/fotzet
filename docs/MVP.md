@@ -8,12 +8,12 @@ Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum 
 - **Panel Squad di sebelah kanan Tactical Board** — daftar pemain skuad (diurutkan per posisi) tampil di samping lapangan; badge `{n} di lapangan`. Pemain yang sudah menjadi bidak otomatis hilang dari list dan **kembali muncul** saat bidak-nya di-drop ke panel.
 - **Drag pemain squad → lapangan menjadi bidak** — sistem drag sama persis halaman formations (pointer capture, threshold 16px, ghost mengikuti kursor, deteksi drop via `elementFromPoint`); drop bebas di mana pun di lapangan (koordinat % 5–95) membuat bidak baru di titik tersebut. Bidak tersimpan di `doc.players[]` dokumen skenario (ikut tersimpan saat **Simpan Taktik**).
 - **Drag bidak** — geser posisi bebas (tanpa tukar pemain); drop ke panel squad mengembalikan pemain ke list dan menghapus bidak. Pemain yang sudah di lapangan tidak bisa didrag dari list (anti-duplikat).
-- **Bola dapat digeser** — marker ⚽ kini draggable dengan sistem drag yang sama (threshold + clamp 5–95, tahan koordinat saat di atas panel squad); toggle Bola tetap di header lapangan.
+- **Bola dapat digeser** — marker ⚽ kini draggable dengan sistem drag yang sama (threshold + clamp 5–95, tahan koordinat saat di atas panel squad); toggle bola berupa **emoji ⚽ di pojok kanan atas lapangan** — saat aktif tombol menyala (glow `ring-primary`) dan bola muncul, saat nonaktif tombol redup dan bola tersembunyi.
 - Komponen baru `components/tactics/tactical-board.tsx` — tactical board interaktif (bidak + bola) yang memakai `PitchField` bersama halaman formations.
 
 ### Changed
 - `SquadListPanel` (formations) mendapat props opsional `onDropOnBoard`, `badgeLabel`, `hint` — perilaku halaman formations tidak berubah (default tetap slot `data-slot-index` + badge "n/11 BEST XI").
-- Overlay header/footer lapangan kini `pointer-events-none` (hanya tombol Bola yang `pointer-events-auto`) agar area atas lapangan tetap bisa digunakan untuk drag bidak/bola.
+- **Teks overlay di lapangan dibersihkan** — "Schema Version", "Orientasi", "Tactical Board Active", dan pesan "Seret pemain dari panel…" dihapus; overlay header kini `pointer-events-none` (hanya tombol ⚽ yang `pointer-events-auto`) agar area atas lapangan bebas untuk drag.
 
 ## [1.4.6] — 2026-12-14
 
