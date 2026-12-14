@@ -547,6 +547,7 @@ Menyimpan hubungan pemain dengan klub.
 | club_id       | UUID      | Klub               |
 | player_id     | UUID      | Pemain             |
 | jersey_number | SMALLINT  | Nomor punggung     |
+| captain_order | SMALLINT  | Peringkat kapten (1-5) |
 | joined_at     | DATE      | Tanggal bergabung  |
 | left_at       | DATE      | Tanggal keluar     |
 | status        | VARCHAR   | Status keanggotaan |
@@ -1026,7 +1027,9 @@ DELETE /api/v1/players/{player}
 ```text
 GET    /api/v1/clubs/{club}/players
 POST   /api/v1/clubs/{club}/players
-DELETE /api/v1/clubs/{club}/players/{player}
+PUT    /api/v1/clubs/{club}/squad
+PATCH  /api/v1/clubs/{club}/players/{player_id}
+DELETE /api/v1/clubs/{club}/players/{player_id}/remove
 
 POST   /api/v1/players/{player}/transfer
 GET    /api/v1/players/{player}/transfers

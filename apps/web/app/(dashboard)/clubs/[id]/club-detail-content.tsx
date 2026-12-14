@@ -15,6 +15,7 @@ import { getClubPlayers } from "@/lib/api/players";
 import type { Player } from "@/lib/types/player";
 import { fetchFormations, type Formation } from "@/lib/formations";
 import { FootballPitch } from "@/components/formations/football-pitch";
+import { EditSquadDialog } from "@/components/clubs/edit-squad-dialog";
 
 type Status =
   | { kind: "loading" }
@@ -32,6 +33,7 @@ function initials(name: string): string {
 
 export function ClubDetailContent({ id }: { id: string }) {
   const [status, setStatus] = useState<Status>({ kind: "loading" });
+  const [editSquadOpen, setEditSquadOpen] = useState(false);
 
   const load = useCallback(() => {
     Promise.all([fetchClub(id), getClubPlayers(Number(id)), fetchFormations(id)])
@@ -179,9 +181,14 @@ export function ClubDetailContent({ id }: { id: string }) {
             <h2 id="squad-heading" className="text-section font-semibold">
               Squad Overview
             </h2>
-            <Button variant="outline" size="sm" render={<Link href="/players" />}>
-              Kelola Pemain
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setEditSquadOpen(true)}>
+                Edit Squad
+              </Button>
+              <Button variant="outline" size="sm" render={<Link href="/players" />}>
+                Kelola Pemain
+              </Button>
+            </div>
           </div>
 
           <div className="grid gap-4 grid-cols-2">
@@ -216,9 +223,16 @@ export function ClubDetailContent({ id }: { id: string }) {
                         <p className="text-xs text-muted-foreground">{player.primary_position}</p>
                       </div>
                     </div>
-                    <Badge variant={player.status === "active" ? "default" : "outline"} className="text-xs">
-                      {player.primary_position}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      {player.captain_order ? (
+                        <Badge variant="outline" className="text-xs bg-primary/10 text-primary border-primary/20 font-mono">
+                          C{player.captain_order}
+                        </Badge>
+                      ) : null}
+                      <Badge variant={player.status === "active" ? "default" : "outline"} className="text-xs">
+                        {player.primary_position}
+                      </Badge>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -275,6 +289,14 @@ export function ClubDetailContent({ id }: { id: string }) {
           </section>
         </div>
       </div>
+
+      <EditSquadDialog
+        open={editSquadOpen}
+        onOpenChange={setEditSquadOpen}
+        clubId={club.id}
+        squad={squad}
+        onSuccess={load}
+      />
     </>
   );
 }

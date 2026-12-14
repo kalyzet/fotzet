@@ -1,0 +1,214 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { PlayerAvatar } from '@/components/players/player-avatar';
+import { updateSquad, type SquadEntryInput } from '@/lib/api/players';
+import type { Player } from '@/lib/types/player';
+import { ApiError } from '@/lib/api';
+
+interface EditSquadDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  clubId: number;
+  squad: Player[];
+  onSuccess: () => void;
+}
+
+interface SquadRowState {
+  player_id: number;
+  name: string;
+  photo_path: string | null;
+  primary_position: string;
+  jersey_number: string;
+  captain_order: string;
+}
+
+export function EditSquadDialog({
+  open,
+  onOpenChange,
+  clubId,
+  squad,
+  onSuccess,
+}: EditSquadDialogProps) {
+  const [rows, setRows] = useState<SquadRowState[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setRows(
+        squad.map((p) => ({
+          player_id: p.id,
+          name: p.name,
+          photo_path: p.photo_path,
+          primary_position: p.primary_position,
+          jersey_number: p.jersey_number !== null && p.jersey_number !== undefined ? String(p.jersey_number) : '',
+          captain_order: p.captain_order !== null && p.captain_order !== undefined ? String(p.captain_order) : '0',
+        }))
+      );
+    }
+  }, [open, squad]);
+
+  const updateRow = (playerId: number, field: 'jersey_number' | 'captain_order', value: string) => {
+    setRows((prev) =>
+      prev.map((r) => (r.player_id === playerId ? { ...r, [field]: value } : r))
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Client-side validation for duplicates
+    const jerseys = new Map<number, string>();
+    const captains = new Map<number, string>();
+
+    for (const r of rows) {
+      if (r.jersey_number.trim() !== '') {
+        const j = parseInt(r.jersey_number, 10);
+        if (isNaN(j) || j < 1 || j > 99) {
+          toast.error(`Nomor punggung untuk ${r.name} harus antara 1 dan 99`);
+          return;
+        }
+        if (jerseys.has(j)) {
+          toast.error(`Nomor punggung ${j} duplikat (${r.name} & ${jerseys.get(j)})`);
+          return;
+        }
+        jerseys.set(j, r.name);
+      }
+
+      if (r.captain_order !== '0' && r.captain_order !== '') {
+        const c = parseInt(r.captain_order, 10);
+        if (captains.has(c)) {
+          toast.error(`Peran Kapten ${c} dipilih untuk lebih dari satu pemain (${r.name} & ${captains.get(c)})`);
+          return;
+        }
+        captains.set(c, r.name);
+      }
+    }
+
+    setIsLoading(true);
+    try {
+      const entries: SquadEntryInput[] = rows.map((r) => ({
+        player_id: r.player_id,
+        jersey_number: r.jersey_number.trim() === '' ? null : parseInt(r.jersey_number, 10),
+        captain_order: r.captain_order === '0' || r.captain_order === '' ? null : parseInt(r.captain_order, 10),
+      }));
+
+      await updateSquad(clubId, entries);
+      toast.success('Skuad berhasil diperbarui');
+      onSuccess();
+      onOpenChange(false);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        toast.error(err.message || 'Gagal memperbarui skuad');
+      } else {
+        toast.error('Terjadi kesalahan yang tidak diketahui');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl max-h-[85vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Edit Squad</DialogTitle>
+          <DialogDescription>
+            Atur nomor punggung dan peran ban kapten untuk setiap pemain di skuad.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
+          <div className="space-y-3 my-2 overflow-y-auto pr-1 flex-1 max-h-[50vh]">
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-6">Belum ada pemain dalam skuad.</p>
+            ) : (
+              rows.map((row) => (
+                <div
+                  key={row.player_id}
+                  className="flex items-center justify-between gap-3 rounded-xl bg-surface p-3 ring-1 ring-border"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <PlayerAvatar name={row.name} photoPath={row.photo_path} size="sm" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">{row.name}</p>
+                      <p className="text-xs text-muted-foreground">{row.primary_position}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="w-20">
+                      <Label htmlFor={`jersey-${row.player_id}`} className="sr-only">
+                        Nomor Punggung
+                      </Label>
+                      <Input
+                        id={`jersey-${row.player_id}`}
+                        type="number"
+                        min="1"
+                        max="99"
+                        placeholder="No"
+                        value={row.jersey_number}
+                        onChange={(e) => updateRow(row.player_id, 'jersey_number', e.target.value)}
+                        className="h-9 text-center font-mono text-xs"
+                      />
+                    </div>
+
+                    <div className="w-32">
+                      <Label htmlFor={`captain-${row.player_id}`} className="sr-only">
+                        Kapten
+                      </Label>
+                      <Select
+                        value={row.captain_order}
+                        onValueChange={(val) => updateRow(row.player_id, 'captain_order', val ?? '0')}
+                      >
+                        <SelectTrigger id={`captain-${row.player_id}`} className="h-9 w-full text-xs">
+                          <SelectValue placeholder="Peran" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="0">Bukan Kapten</SelectItem>
+                          <SelectItem value="1">Kapten Utama</SelectItem>
+                          <SelectItem value="2">Kapten 2</SelectItem>
+                          <SelectItem value="3">Kapten 3</SelectItem>
+                          <SelectItem value="4">Kapten 4</SelectItem>
+                          <SelectItem value="5">Kapten 5</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <DialogFooter className="mt-4 pt-2 border-t border-border">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Batal
+            </Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? 'Menyimpan…' : 'Simpan Skuad'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

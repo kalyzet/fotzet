@@ -34,6 +34,7 @@ pub fn routes(route: &mut Router) {
         // Squad Management
         route.get("/api/v1/clubs/{club}/players", squads::index);
         route.post("/api/v1/clubs/{club}/players", squads::store);
+        route.put("/api/v1/clubs/{club}/squad", squads::update_squad);
         route.patch("/api/v1/clubs/{club}/players/{player_id}", squads::update_jersey);
         route.post("/api/v1/clubs/{club}/players/{player_id}/remove", squads::destroy);
 

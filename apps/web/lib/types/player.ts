@@ -14,6 +14,7 @@ export interface Player {
   secondary_positions: string[] | unknown | null;
   attributes: Record<string, unknown> | null;
   jersey_number?: number | null;
+  captain_order?: number | null;
   status?: string;
   created_at: string;
   updated_at: string;
@@ -82,6 +83,7 @@ export interface ClubPlayer {
   club_id: number;
   player_id: number;
   jersey_number: number | null;
+  captain_order: number | null;
   joined_at: string;
   left_at: string | null;
   status: string;

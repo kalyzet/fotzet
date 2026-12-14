@@ -22,6 +22,22 @@ pub struct UpdateSquadPlayer {
     pub jersey_number: Option<i16>,
 }
 
+#[laravel::input]
+#[validate(anyone)]
+pub struct SquadEntry {
+    pub player_id: u64,
+    #[validate(min_value(1), max_value(99))]
+    pub jersey_number: Option<i16>,
+    #[validate(min_value(1), max_value(5))]
+    pub captain_order: Option<i16>,
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct UpdateSquad {
+    pub entries: Vec<SquadEntry>,
+}
+
 pub async fn index(Authenticated(user): Authenticated<User>, club: Club) -> laravel::Result<Json<Vec<ClubPlayer>>> {
     user.authorize(ClubPolicy::view, &club).await?;
 
@@ -156,4 +172,78 @@ pub async fn destroy(
     .await?;
 
     Ok(NoContent)
+}
+
+pub async fn update_squad(
+    Authenticated(user): Authenticated<User>,
+    club: Club,
+    Valid(input): Valid<UpdateSquad>,
+) -> laravel::Result<Json<Vec<ClubPlayer>>> {
+    user.authorize(ClubPolicy::update, &club).await?;
+
+    let squad = ClubPlayer::query()
+        .filter(ClubPlayer::club_id.eq(club.id) & ClubPlayer::status.eq("active"))
+        .get()
+        .await?;
+
+    let mut submitted = std::collections::HashMap::new();
+    for entry in &input.entries {
+        if submitted.insert(entry.player_id, entry).is_some() {
+            invalid!(entries => "Terdapat pemain ganda dalam daftar");
+        }
+    }
+
+    let members: std::collections::HashSet<u64> = squad.iter().map(|cp| cp.player_id).collect();
+    for entry in &input.entries {
+        if !members.contains(&entry.player_id) {
+            invalid!(entries => "Terdapat pemain yang bukan anggota skuad");
+        }
+    }
+
+    // Nilai akhir per baris: entri yang dikirim menggantikan nilai saat ini.
+    let mut final_values = std::collections::HashMap::new();
+    for cp in &squad {
+        let values = match submitted.get(&cp.player_id) {
+            Some(entry) => (entry.jersey_number, entry.captain_order),
+            None => (cp.jersey_number, cp.captain_order),
+        };
+        final_values.insert(cp.id, values);
+    }
+
+    let mut seen_jersey = std::collections::HashMap::new();
+    let mut seen_captain = std::collections::HashMap::new();
+    for cp in &squad {
+        let (jersey, captain) = final_values.get(&cp.id).copied().unwrap_or_default();
+        if let Some(number) = jersey
+            && seen_jersey.insert(number, cp.player_id).is_some()
+        {
+            invalid!(jersey_number => format!("Nomor punggung {} duplikat di skuad", number));
+        }
+        if let Some(order) = captain
+            && seen_captain.insert(order, cp.player_id).is_some()
+        {
+            invalid!(captain_order => format!("Peringkat kapten {} dipilih untuk lebih dari satu pemain", order));
+        }
+    }
+
+    for mut cp in squad {
+        let (jersey, captain) = final_values.get(&cp.id).copied().unwrap_or_default();
+        if (jersey, captain) == (cp.jersey_number, cp.captain_order) {
+            continue;
+        }
+
+        update!(cp {
+            jersey_number: jersey,
+            captain_order: captain,
+        })
+        .await?;
+    }
+
+    let updated = ClubPlayer::query()
+        .filter(ClubPlayer::club_id.eq(club.id) & ClubPlayer::status.eq("active"))
+        .order_by(ClubPlayer::jersey_number.asc())
+        .get()
+        .await?;
+
+    Ok(Json(updated))
 }

@@ -2,6 +2,19 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.2.1] — 2026-12-13
+
+### Added
+- **Fitur Edit Squad (Nomor Punggung & Ban Kapten)** — dialog "Edit Squad" di halaman detail klub (`/clubs/[id]`):
+  - Tombol chip **Edit Squad** di samping kiri tombol "Kelola Pemain" pada bagian Squad Overview.
+  - Pengaturan nomor punggung pemain di skuad (1–99, divalidasi unik per klub) dan ban kapten hierarki (Kapten Utama / Kapten 1 hingga Kapten 5, satu peran per pemain, unik per klub).
+  - Backend endpoint `PUT /api/v1/clubs/{club}/squad` untuk menyimpan perubahan skuad secara massal (bulk) dengan validasi integritas ketat (422 untuk duplikat nomor/kapten).
+  - Tampilan badge kapten (mis. `C1`–`C5`) di daftar Squad Overview klub.
+- **Avatar Default Transparan** — ikon silhouette pemain transparan (`default_player.png`) sebagai fallback pemain tanpa foto.
+
+### Tests
+- 7 test feature baru (`apps/api/tests/edit_squad.rs`) untuk pengujian simpan skuad, pencegahan duplikasi nomor punggung & kapten, range kapten 1–5, dan otorisasi.
+
 ## [1.2.0] — 2026-12-13
 
 ### Added

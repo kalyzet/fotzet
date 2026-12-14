@@ -9,6 +9,7 @@ pub struct ClubPlayer {
     pub club_id: u64,
     pub player_id: u64,
     pub jersey_number: Option<i16>,
+    pub captain_order: Option<i16>,
     pub joined_at: Date,
     pub left_at: Option<Date>,
     pub status: String,

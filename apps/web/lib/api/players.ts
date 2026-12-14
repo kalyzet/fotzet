@@ -73,6 +73,7 @@ export async function getClubPlayers(clubId: number): Promise<Player[]> {
       return {
         ...p,
         jersey_number: cp.jersey_number,
+        captain_order: cp.captain_order,
       };
     })
     .filter(Boolean) as Player[];
@@ -96,6 +97,22 @@ export async function updateJerseyNumber(
   return apiFetch<ClubPlayer>(`/api/v1/clubs/${clubId}/players/${playerId}`, {
     method: 'PATCH',
     body: JSON.stringify({ jersey_number: jerseyNumber }),
+  });
+}
+
+export interface SquadEntryInput {
+  player_id: number;
+  jersey_number: number | null;
+  captain_order: number | null;
+}
+
+export async function updateSquad(
+  clubId: number,
+  entries: SquadEntryInput[]
+): Promise<ClubPlayer[]> {
+  return apiFetch<ClubPlayer[]>(`/api/v1/clubs/${clubId}/squad`, {
+    method: 'PUT',
+    body: JSON.stringify({ entries }),
   });
 }
 
