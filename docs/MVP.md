@@ -10,6 +10,8 @@ Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum 
   - **Klik card → accordion** tabel `PlayerTable` muncul di bawahnya (default **semua tertutup**); klik lagi menutup. Tabel, baris, menu Detail/Edit/Delete, dan seluruh fitur lain (search, filter posisi/status, dialog add/edit/transfer/delete, empty state) **persis seperti sebelumnya** — pengelompokan murni frontend dari `club_id`/`status` yang sudah ada, tanpa ubah API.
   - Grup yang kosong akibat search/filter tidak ditampilkan; bila seluruh hasil filter kosong, pesan "Tidak ada pemain ditemukan" tampil seperti biasa. Klub yang tak ada di daftar klub (mis. terhapus) diberi label fallback `Klub #id`.
   - Setelah **create player sukses**, grup Free Agent dibuka otomatis sehingga pemain baru langsung terlihat.
+  - **Filter status di toolbar dihapus** (chip "All Status / Active / Free Agent") — pengelompokan per grup sudah mewakilinya; search dan filter posisi tetap ada.
+  - **Sorting di setiap tabel** — chip dropdown `ArrowUpDown` di kolom terakhir header tabel (menampilkan urutan aktif) dengan opsi: **Nama A–Z**, **Nama Z–A**, **Umur Termuda → Tertua**, **Umur Tertua → Termuda**. Berlaku sama untuk semua grup (state bersama di halaman), pemain tanpa umur selalu di urutan paling bawah, dan hasil sort dipakai sebelum pengelompokan.
   - Komponen baru `components/players/player-group-list.tsx`; `PlayerTable` kini punya prop opsional `bare` (tanpa bungkus card) agar menyatu dengan chrome card grup.
 
 ## [1.4.4] — 2026-12-14

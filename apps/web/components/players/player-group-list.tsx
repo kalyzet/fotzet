@@ -3,7 +3,7 @@
 import { ChevronDown, Users } from 'lucide-react';
 import { cn } from 'cn';
 import { ClubLogo } from '@/components/clubs/club-logo';
-import { PlayerTable } from './player-table';
+import { PlayerTable, type PlayerSort } from './player-table';
 import type { Player } from '@/lib/types/player';
 
 export interface PlayerGroup {
@@ -22,6 +22,8 @@ interface PlayerGroupListProps {
   onEdit: (player: Player) => void;
   onDelete: (player: Player) => void;
   onRowClick: (player: Player) => void;
+  sort: PlayerSort;
+  onSortChange: (sort: PlayerSort) => void;
 }
 
 export function PlayerGroupList({
@@ -31,6 +33,8 @@ export function PlayerGroupList({
   onEdit,
   onDelete,
   onRowClick,
+  sort,
+  onSortChange,
 }: PlayerGroupListProps) {
   return (
     <div className="space-y-3">
@@ -79,6 +83,8 @@ export function PlayerGroupList({
                   onDelete={onDelete}
                   onRowClick={onRowClick}
                   bare
+                  sort={sort}
+                  onSortChange={onSortChange}
                 />
               </div>
             )}

@@ -24,13 +24,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { PageHeader } from '@/components/layout/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PlayerTable } from '@/components/players/player-table';
+import { PlayerTable, type PlayerSort } from '@/components/players/player-table';
 import { PlayerGroupList, type PlayerGroup } from '@/components/players/player-group-list';
 import { PlayerFormDialog } from '@/components/players/player-form-dialog';
 import { PlayerDetailSheet } from '@/components/players/player-detail-sheet';
 import { PlayerTableSkeleton } from '@/components/players/player-table-skeleton';
 import { TransferDialog } from '@/components/players/transfer-dialog';
-import { POSITIONS, type Player } from '@/lib/types/player';
+import { POSITIONS, resolveAge, type Player } from '@/lib/types/player';
 import type { TransferPlayerSchema } from '@/lib/validations/player';
 import { getPlayers, createPlayer, updatePlayer, deletePlayer, transferPlayer as transferPlayerAPI } from '@/lib/api/players';
 import { fetchClubs, type Club } from '@/lib/clubs';
@@ -42,7 +42,8 @@ export function PlayersContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [positionFilter, setPositionFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  // Urutan tabel; berlaku untuk semua grup (dikirim ke tiap PlayerTable).
+  const [sort, setSort] = useState<PlayerSort>('name-asc');
   // Kunci grup yang sedang terbuka (accordion); default semua tertutup.
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
 
@@ -92,19 +93,36 @@ export function PlayersContent() {
     loadClubs();
   }, [loadPlayers, loadClubs]);
 
-  // Filter and search players
+  // Filter, search, dan sort — hasilnya dipakai grouping di bawah.
   const filteredPlayers = useMemo(() => {
-    return players.filter((player) => {
+    const result = players.filter((player) => {
       const matchesSearch = player.name
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
       const matchesPosition =
         positionFilter === 'all' || player.primary_position === positionFilter;
-      const matchesStatus =
-        statusFilter === 'all' || player.status === statusFilter;
-      return matchesSearch && matchesPosition && matchesStatus;
+      return matchesSearch && matchesPosition;
     });
-  }, [players, searchQuery, positionFilter, statusFilter]);
+    result.sort((a, b) => {
+      switch (sort) {
+        case 'name-asc':
+          return a.name.localeCompare(b.name);
+        case 'name-desc':
+          return b.name.localeCompare(a.name);
+        case 'age-asc':
+        case 'age-desc': {
+          const ageA = resolveAge(a);
+          const ageB = resolveAge(b);
+          // Tanpa umur (tanggal lahir & umur kunci kosong) selalu di bawah.
+          if (ageA == null && ageB == null) return 0;
+          if (ageA == null) return 1;
+          if (ageB == null) return -1;
+          return sort === 'age-asc' ? ageA - ageB : ageB - ageA;
+        }
+      }
+    });
+    return result;
+  }, [players, searchQuery, positionFilter, sort]);
 
   // Kelompokkan pemain terfilter: Free Agent di paling atas, lalu per klub (A–Z).
   const groupedPlayers = useMemo<PlayerGroup[]>(() => {
@@ -308,17 +326,6 @@ export function PlayersContent() {
             </SelectContent>
           </Select>
 
-          <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value || 'all')}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Filter status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="free">Free Agent</SelectItem>
-            </SelectContent>
-          </Select>
-
           <Button
             variant="outline"
             className="ml-auto"
@@ -358,6 +365,8 @@ export function PlayersContent() {
           onEdit={handleEditPlayer}
           onDelete={handleDeletePlayer}
           onRowClick={handleRowClick}
+          sort={sort}
+          onSortChange={setSort}
         />
       )}
 
@@ -368,6 +377,8 @@ export function PlayersContent() {
           onEdit={handleEditPlayer}
           onDelete={handleDeletePlayer}
           onRowClick={handleRowClick}
+          sort={sort}
+          onSortChange={setSort}
         />
       )}
 

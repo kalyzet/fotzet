@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from 'cn';
-import { Eye, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Eye, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -22,6 +22,15 @@ import { PlayerAvatar } from './player-avatar';
 import type { Player } from '@/lib/types/player';
 import { resolveAge } from '@/lib/types/player';
 
+export type PlayerSort = 'name-asc' | 'name-desc' | 'age-asc' | 'age-desc';
+
+export const PLAYER_SORT_LABELS: Record<PlayerSort, string> = {
+  'name-asc': 'Nama A–Z',
+  'name-desc': 'Nama Z–A',
+  'age-asc': 'Termuda dulu',
+  'age-desc': 'Tertua dulu',
+};
+
 interface PlayerTableProps {
   players: Player[];
   onEdit: (player: Player) => void;
@@ -29,9 +38,19 @@ interface PlayerTableProps {
   onRowClick?: (player: Player) => void;
   /** Tanpa bungkus card — dipakai di dalam card grup yang sudah punya chrome. */
   bare?: boolean;
+  sort: PlayerSort;
+  onSortChange: (sort: PlayerSort) => void;
 }
 
-export function PlayerTable({ players, onEdit, onDelete, onRowClick, bare = false }: PlayerTableProps) {
+export function PlayerTable({
+  players,
+  onEdit,
+  onDelete,
+  onRowClick,
+  bare = false,
+  sort,
+  onSortChange,
+}: PlayerTableProps) {
   const calculateAge = (player: Player) => resolveAge(player) ?? '-';
 
   return (
@@ -45,7 +64,33 @@ export function PlayerTable({ players, onEdit, onDelete, onRowClick, bare = fals
             <TableHead>Age</TableHead>
             <TableHead>Preferred Foot</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead className="w-[90px] text-right"></TableHead>
+            <TableHead className="w-[130px] text-right">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={cn(
+                    buttonVariants({ variant: 'outline', size: 'sm' }),
+                    'h-7 gap-1.5 px-2 text-xs'
+                  )}
+                >
+                  <ArrowUpDown className="h-3.5 w-3.5" />
+                  {PLAYER_SORT_LABELS[sort]}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => onSortChange('name-asc')}>
+                    Nama A–Z
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onSortChange('name-desc')}>
+                    Nama Z–A
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onSortChange('age-asc')}>
+                    Umur: Termuda → Tertua
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onSortChange('age-desc')}>
+                    Umur: Tertua → Termuda
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
