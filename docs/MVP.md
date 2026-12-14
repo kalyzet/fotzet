@@ -13,6 +13,7 @@ Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum 
   - Highlight ring pada semua bidak saat drag aktif + highlight panel Squad saat bidak lapangan di-drag.
   - Marker bidak berisi pemain kini menampilkan **profil lingkaran (foto/default)**, **nomor punggung**, dan **label nama maks. 15 karakter** dengan animasi marquee (teks bergeser ke kiri) saat hover sehingga nama lengkap tetap terbaca.
   - Dropdown "Pemain di Slot Ini" di panel kiri memakai aturan swap yang sama dan menandai pemain yang sudah di lapangan.
+- **Tactical Overview Dinamis** (halaman detail klub): section kini menampilkan tactical plan terakhir (nama, kategori, jumlah scenario, tanggal update) dengan tombol "Buka Workspace"; tombol "Kelola Tactics" di header section; EmptyState kini punya action "Buat Tactical Plan" yang mengarah ke halaman tactics (sebelumnya statis tanpa aksi).
 
 ## [1.2.1] — 2026-12-13
 

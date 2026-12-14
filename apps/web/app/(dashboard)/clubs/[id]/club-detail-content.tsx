@@ -14,13 +14,20 @@ import { formatDate, fetchClub, logoUrl, type Club } from "@/lib/clubs";
 import { getClubPlayers } from "@/lib/api/players";
 import type { Player } from "@/lib/types/player";
 import { fetchFormations, type Formation } from "@/lib/formations";
+import { fetchTactics, type Tactic } from "@/lib/tactics";
 import { FootballPitch } from "@/components/formations/football-pitch";
 import { EditSquadDialog } from "@/components/clubs/edit-squad-dialog";
 
 type Status =
   | { kind: "loading" }
   | { kind: "error"; notFound: boolean }
-  | { kind: "ready"; club: Club; squad: Player[]; formations: Formation[] };
+  | {
+      kind: "ready";
+      club: Club;
+      squad: Player[];
+      formations: Formation[];
+      tactics: Tactic[];
+    };
 
 function initials(name: string): string {
   return name
@@ -36,8 +43,15 @@ export function ClubDetailContent({ id }: { id: string }) {
   const [editSquadOpen, setEditSquadOpen] = useState(false);
 
   const load = useCallback(() => {
-    Promise.all([fetchClub(id), getClubPlayers(Number(id)), fetchFormations(id)])
-      .then(([club, squad, formations]) => setStatus({ kind: "ready", club, squad, formations }))
+    Promise.all([
+      fetchClub(id),
+      getClubPlayers(Number(id)),
+      fetchFormations(id),
+      fetchTactics(id),
+    ])
+      .then(([club, squad, formations, tactics]) =>
+        setStatus({ kind: "ready", club, squad, formations, tactics })
+      )
       .catch((error: unknown) => {
         const notFound =
           typeof error === "object" && error !== null && "status" in error && error.status === 404;
@@ -97,8 +111,11 @@ export function ClubDetailContent({ id }: { id: string }) {
     );
   }
 
-  const { club, squad, formations } = status;
+  const { club, squad, formations, tactics } = status;
   const logo = logoUrl(club.logo_path);
+
+  // List sudah diurutkan backend berdasarkan updated_at DESC
+  const latestTactic = tactics[0] ?? null;
 
   const totalPlayers = squad.length;
   const gks = squad.filter((s) => s.primary_position === "GK").length;
@@ -278,14 +295,55 @@ export function ClubDetailContent({ id }: { id: string }) {
           </section>
 
           <section aria-labelledby="tactical-heading" className="space-y-4">
-            <h2 id="tactical-heading" className="text-section font-semibold">
-              Tactical Overview
-            </h2>
-            <EmptyState
-              icon={Goal}
-              title="Belum ada tactical plan"
-              description="Rencana taktik terakhir yang dibuat atau diperbarui akan muncul di sini."
-            />
+            <div className="flex items-center justify-between">
+              <h2 id="tactical-heading" className="text-section font-semibold">
+                Tactical Overview
+              </h2>
+              <Button variant="outline" size="sm" render={<Link href={`/clubs/${club.id}/tactics`} />}>
+                Kelola Tactics
+              </Button>
+            </div>
+            {latestTactic ? (
+              <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate font-semibold text-sm">{latestTactic.name}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {latestTactic.category} · {latestTactic.scenarios.length} scenario ·
+                      Diperbarui {formatDate(latestTactic.updated_at)}
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="shrink-0">
+                    Terakhir
+                  </Badge>
+                </div>
+                {latestTactic.description ? (
+                  <p className="line-clamp-2 text-xs text-muted-foreground">
+                    {latestTactic.description}
+                  </p>
+                ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  render={
+                    <Link href={`/clubs/${club.id}/tactics/${latestTactic.id}/workspace`} />
+                  }
+                >
+                  Buka Workspace
+                </Button>
+              </div>
+            ) : (
+              <EmptyState
+                icon={Goal}
+                title="Belum ada tactical plan"
+                description="Rencana taktik terakhir yang dibuat atau diperbarui akan muncul di sini."
+                action={
+                  <Button variant="outline" render={<Link href={`/clubs/${club.id}/tactics`} />}>
+                    Buat Tactical Plan
+                  </Button>
+                }
+              />
+            )}
           </section>
         </div>
       </div>

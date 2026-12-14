@@ -56,16 +56,18 @@ function isOverSquadList(x: number, y: number): boolean {
 function MarqueeName({ name }: { name: string }) {
   const long = name.length > 15;
   return (
-    <div className="mt-0.5 max-w-[90px] overflow-hidden rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white shadow backdrop-blur-sm">
+    <div className="mt-0.5 max-w-[90px] overflow-hidden rounded bg-black/75 py-0.5 text-[10px] font-medium text-white shadow backdrop-blur-sm">
       <div
         className={cn(
           "flex w-max",
           long && "group-hover:animate-[marquee-left_6s_linear_infinite]"
         )}
+        // Idle: tampilkan bagian tengah nama (rata tengah) — sama dengan keyframe 0%
+        style={long ? { transform: "translateX(calc(-25% + 45px))" } : undefined}
       >
-        <span className="whitespace-nowrap pr-3">{name}</span>
+        <span className="whitespace-nowrap px-1.5">{name}</span>
         {long ? (
-          <span className="whitespace-nowrap pr-3" aria-hidden>
+          <span className="whitespace-nowrap px-1.5" aria-hidden>
             {name}
           </span>
         ) : null}

@@ -233,8 +233,10 @@
   to { transform: rotate(0deg); }
 }
 
-/* Marquee label nama pemain di Tactical Board (geser ke kiri saat hover) */
+/* Marquee label nama pemain di Tactical Board (geser ke kiri saat hover).
+   Idle: posisi tengah nama (calc(-25% + 45px) = setengah lebar label90px).
+   100% = geser tepat satu lebar salinan → loop mulus, nama lengkap terbaca. */
 @keyframes marquee-left {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  0% { transform: translateX(calc(-25% + 45px)); }
+  100% { transform: translateX(calc(-75% + 45px)); }
 }
