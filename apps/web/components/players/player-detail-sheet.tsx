@@ -56,7 +56,7 @@ export function PlayerDetailSheet({
   const historyRows = history && history.playerId === player.id ? history.rows : null;
 
   const clubName = (clubId: number | null) => {
-    if (!clubId) return 'Tanpa klub';
+    if (!clubId) return 'Free Agent';
     return clubs.find((club) => club.id === clubId)?.name ?? `Klub #${clubId}`;
   };
 

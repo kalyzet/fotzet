@@ -566,13 +566,19 @@ Menyimpan riwayat perpindahan pemain.
 | -------------- | --------- | ----------------- |
 | id             | UUID      | Primary key       |
 | player_id      | UUID      | Pemain            |
-| from_club_id   | UUID      | Klub asal         |
-| to_club_id     | UUID      | Klub tujuan       |
+| from_club_id   | UUID      | Klub asal (nullable = pemain Free Agent) |
+| to_club_id     | UUID      | Klub tujuan (nullable = pemain dilepas sebagai Free Agent) |
 | transferred_at | TIMESTAMP | Waktu perpindahan |
 | notes          | TEXT      | Catatan           |
 | created_at     | TIMESTAMP | Waktu dibuat      |
 
 Perpindahan pemain harus dilakukan dalam satu database transaction.
+
+Semantik Free Agent pada transfer:
+- `from_club_id` **tidak dikirim klien** — diturunkan backend dari keanggotaan aktif pemain, sehingga riwayat transfer mustahil salah catat. Daftar pemain (`GET /players`) menyertakan `club_id` agar frontend bisa menampilkan From Club secara otomatis.
+- `to_club_id = null` → pemain dilepas menjadi Free Agent; keanggotaan aktif dinonaktifkan, tidak ada keanggotaan baru.
+- Pemain tanpa keanggotaan aktif + `to_club_id = null` (tanpa perubahan) ditolak `422`; transfer ke klub yang sama dengan klub asal juga ditolak `422`.
+- Invariant "maksimal satu keanggotaan aktif per pemain" divalidasi di handler transfer.
 
 ### formations
 
@@ -1034,6 +1040,8 @@ DELETE /api/v1/clubs/{club}/players/{player_id}/remove
 POST   /api/v1/players/{player}/transfer
 GET    /api/v1/players/{player}/transfers
 ```
+
+Catatan transfer: body `POST /players/{player}/transfer` hanya menerima `to_club_id` (nullable — `null` = Free Agent, lihat bagian skema `player_transfers`), `jersey_number`, dan `notes`. Klub asal diturunkan server dari keanggotaan aktif pemain.
 
 ### Formations
 

@@ -2,6 +2,27 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.2] — 2026-12-13
+
+### Added
+- **Transfer Free Agent + From Club Otomatis** — perbaikan menyeluruh dialog Transfer Player:
+  - **From Club otomatis**: klien tidak lagi mengirim `from_club_id` — backend menurunkannya dari keanggotaan aktif pemain (mustahil salah catat). Di UI, From Club menjadi tampilan read-only (nama klub atau "Free Agent") yang terisi begitu pemain dipilih.
+  - `GET /api/v1/players` kini menyertakan `club_id` (klub aktif pemain, `null` = Free Agent) pada tiap baris daftar pemain.
+  - Opsi **Free Agent** pada dropdown To Club (nilai `0` di UI, dikirim sebagai `null` ke API); opsi dinonaktifkan bila pemain sudah Free Agent atau klub tujuan sama dengan klub asal.
+  - Backend `POST /api/v1/players/{player}/transfer`: `to_club_id` bertipe **nullable** (migrasi `0001_01_01_000015_make_player_transfers_to_club_nullable.rs`):
+    - Transfer **ke Free Agent** (`to_club_id: null`) menonaktifkan keanggotaan aktif pemain tanpa membuat keanggotaan baru.
+    - Transfer **dari Free Agent** (pemain tanpa keanggotaan aktif) otomatis tercatat sebagai `from_club_id: null` lalu membuat keanggotaan baru + validasi nomor punggung.
+    - Transfer tanpa perubahan (pemain Free Agent → Free Agent) dan klub asal = klub tujuan ditolak `422`.
+  - Field **Jersey Number** pada dialog hanya ditampilkan bila tujuan transfer adalah klub nyata.
+  - Label riwayat transfer menampilkan **"Free Agent"** untuk klub `null` (detail sheet pemain & tabel riwayat).
+- **Perbaikan label select Transfer Player** — dropdown pemain/To Club kini menampilkan **nama** (sebelumnya ID mentah). Penyebab: `SelectValue` Base UI membaca prop `items` pada `Select.Root`, bukan children `SelectItem`.
+
+### Fixed
+- **Select terkontrol/tidak terkontrol** — error console terkait perubahan input tak terkontrol → terkontrol pada select transfer diselesaikan dengan `value={... || null}` (pada Base UI, `null` = terkontrol "tanpa pilihan", `undefined` = uncontrolled).
+
+### Tests
+- 12 test feature (`apps/api/tests/players.rs`) termasuk 3 baru: transfer ke Free Agent menonaktifkan keanggotaan, transfer dari Free Agent bergabung ke klub, dan transfer tanpa perubahan (Free Agent → Free Agent) ditolak `422`.
+
 ## [1.4.1] — 2026-12-13
 
 ### Added

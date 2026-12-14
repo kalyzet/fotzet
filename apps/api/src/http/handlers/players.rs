@@ -14,6 +14,8 @@ pub struct PlayerListItem {
     #[serde(flatten)]
     pub player: Player,
     pub jersey_number: Option<i16>,
+    /// Klub tempat pemain bermain; `None` bila pemain Free Agent.
+    pub club_id: Option<u64>,
     /// "active" bila pemain berada di satu klub, "free" bila tanpa klub.
     pub status: String,
 }
@@ -93,6 +95,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                     "free".to_string()
                 },
                 jersey_number: membership.as_ref().and_then(|m| m.jersey_number),
+                club_id: membership.as_ref().map(|m| m.club_id),
                 player,
             }
         })

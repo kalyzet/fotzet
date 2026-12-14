@@ -62,20 +62,42 @@ export function TransferDialog({
   } = useForm<TransferPlayerSchema>({
     resolver: zodResolver(transferPlayerSchema),
     defaultValues: {
-      from_club_id: 0,
-      to_club_id: 0,
+      to_club_id: null,
       jersey_number: undefined,
       notes: '',
     },
   });
 
-  const selectedFromClub = watch('from_club_id');
   const selectedToClub = watch('to_club_id');
+
+  // Base UI Select membaca label trigger dari prop `items`, bukan dari children
+  // SelectItem — tanpa ini, trigger menampilkan value mentah (ID).
+  const playerItems = players.map((option) => ({
+    value: String(option.id),
+    label: option.name,
+  }));
+  const clubItems = [
+    { value: '0', label: 'Free Agent' },
+    ...clubs.map((club) => ({ value: String(club.id), label: club.name })),
+  ];
+
+  // Klub asal otomatis dari keanggotaan aktif pemain terpilih.
+  const pickedPlayer = pickedPlayerId
+    ? players.find((option) => option.id === Number(pickedPlayerId)) ?? null
+    : null;
+  const activePlayer = player ?? pickedPlayer;
+  const fromClubId = activePlayer?.club_id ?? null;
+  const fromClubLabel = !activePlayer
+    ? 'Pilih pemain dulu'
+    : fromClubId != null
+      ? clubs.find((club) => club.id === fromClubId)?.name ?? `Klub #${fromClubId}`
+      : 'Free Agent';
 
   // Reset form when dialog opens/closes
   useEffect(() => {
     if (!open) {
       reset();
+      setPickedPlayerId('');
     }
   }, [open, reset]);
 
@@ -109,8 +131,9 @@ export function TransferDialog({
                 Player <span className="text-danger">*</span>
               </Label>
               <Select
-                value={pickedPlayerId || undefined}
+                value={pickedPlayerId || null}
                 onValueChange={(value) => setPickedPlayerId(value ?? '')}
+                items={playerItems}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Pilih pemain" />
@@ -126,29 +149,12 @@ export function TransferDialog({
             </div>
           )}
 
-          {/* From Club */}
+          {/* From Club — otomatis dari klub aktif pemain terpilih */}
           <div className="space-y-2">
-            <Label>
-              From Club <span className="text-danger">*</span>
-            </Label>
-            <Select
-              value={selectedFromClub?.toString() || undefined}
-              onValueChange={(value) => setValue('from_club_id', parseInt(value || '0'))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select source club" />
-              </SelectTrigger>
-              <SelectContent>
-                {clubs.map((club) => (
-                  <SelectItem key={club.id} value={club.id.toString()}>
-                    {club.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.from_club_id && (
-              <p className="text-xs text-danger">{errors.from_club_id.message}</p>
-            )}
+            <Label>From Club</Label>
+            <div className="flex h-9 items-center rounded-md border border-input bg-muted/40 px-3 text-sm text-muted-foreground">
+              {fromClubLabel}
+            </div>
           </div>
 
           {/* To Club */}
@@ -157,18 +163,24 @@ export function TransferDialog({
               To Club <span className="text-danger">*</span>
             </Label>
             <Select
-              value={selectedToClub?.toString() || undefined}
-              onValueChange={(value) => setValue('to_club_id', parseInt(value || '0'))}
+              value={selectedToClub?.toString() || null}
+              onValueChange={(value) =>
+                setValue('to_club_id', value != null ? parseInt(value) : null)
+              }
+              items={clubItems}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select destination club" />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="0" disabled={!activePlayer || fromClubId === null}>
+                  Free Agent
+                </SelectItem>
                 {clubs.map((club) => (
                   <SelectItem 
                     key={club.id} 
                     value={club.id.toString()}
-                    disabled={club.id === selectedFromClub}
+                    disabled={club.id === fromClubId}
                   >
                     {club.name}
                   </SelectItem>
@@ -180,23 +192,25 @@ export function TransferDialog({
             )}
           </div>
 
-          {/* Jersey Number */}
-          <div className="space-y-2">
-            <Label htmlFor="jersey_number">Jersey Number (optional)</Label>
-            <Input
-              id="jersey_number"
-              type="number"
-              min="1"
-              max="99"
-              {...register('jersey_number', {
-                setValueAs: (v) => (v === '' ? undefined : Number(v)),
-              })}
-              placeholder="e.g. 10"
-            />
-            {errors.jersey_number && (
-              <p className="text-xs text-danger">{errors.jersey_number.message}</p>
-            )}
-          </div>
+          {/* Jersey Number — hanya relevan bila memilih klub tujuan */}
+          {(selectedToClub ?? 0) > 0 && (
+            <div className="space-y-2">
+              <Label htmlFor="jersey_number">Jersey Number (optional)</Label>
+              <Input
+                id="jersey_number"
+                type="number"
+                min="1"
+                max="99"
+                {...register('jersey_number', {
+                  setValueAs: (v) => (v === '' ? undefined : Number(v)),
+                })}
+                placeholder="e.g. 10"
+              />
+              {errors.jersey_number && (
+                <p className="text-xs text-danger">{errors.jersey_number.message}</p>
+              )}
+            </div>
+          )}
 
           {/* Notes */}
           <div className="space-y-2">

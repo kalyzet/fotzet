@@ -147,7 +147,12 @@ export function PlayersContent() {
   const handleTransferSubmit = async (playerId: number, data: TransferPlayerSchema) => {
     try {
       setIsTransferring(true);
-      await transferPlayerAPI(playerId, data);
+      // Klub asal diturunkan backend; form hanya mengirim tujuan. 0 pada form
+      // = Free Agent; API memakai null untuk tanpa klub.
+      await transferPlayerAPI(playerId, {
+        ...data,
+        to_club_id: data.to_club_id === 0 ? null : data.to_club_id,
+      });
       toast.success('Player transferred', {
         description: 'Player has been transferred successfully',
       });

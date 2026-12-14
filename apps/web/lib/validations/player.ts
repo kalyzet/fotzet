@@ -19,12 +19,20 @@ export const addPlayerToSquadSchema = z.object({
   jersey_number: z.number().min(1).max(99).optional(),
 });
 
-export const transferPlayerSchema = z.object({
-  from_club_id: z.number().min(1, 'Pilih klub asal'),
-  to_club_id: z.number().min(1, 'Pilih klub tujuan'),
-  jersey_number: z.number().min(1).max(99).optional(),
-  notes: z.string().max(1000).optional(),
-});
+// Klub asal diturunkan backend dari keanggotaan aktif pemain — form hanya
+// memilih tujuan. Catatan zod v4: refine di level field membuang `null` dari
+// output tipe, jadi cek "wajib pilih" dilakukan di level object.
+export const transferPlayerSchema = z
+  .object({
+    // null = belum dipilih, 0 = Free Agent (tanpa klub).
+    to_club_id: z.number().min(0).nullable(),
+    jersey_number: z.number().min(1).max(99).optional(),
+    notes: z.string().max(1000).optional(),
+  })
+  .refine((data) => data.to_club_id !== null, {
+    message: 'Pilih klub tujuan',
+    path: ['to_club_id'],
+  });
 
 export type CreatePlayerSchema = z.infer<typeof createPlayerSchema>;
 export type UpdatePlayerSchema = z.infer<typeof updatePlayerSchema>;

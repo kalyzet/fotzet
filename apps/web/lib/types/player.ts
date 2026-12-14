@@ -15,6 +15,8 @@ export interface Player {
   attributes: Record<string, unknown> | null;
   jersey_number?: number | null;
   captain_order?: number | null;
+  /// Klub aktif pemain dari daftar pemain; null/undefined = Free Agent.
+  club_id?: number | null;
   status?: string;
   created_at: string;
   updated_at: string;
@@ -95,7 +97,7 @@ export interface PlayerTransfer {
   id: number;
   player_id: number;
   from_club_id: number | null;
-  to_club_id: number;
+  to_club_id: number | null;
   transferred_at: string;
   notes: string | null;
   created_at: string;
@@ -123,8 +125,7 @@ export interface AddPlayerToSquadInput {
 }
 
 export interface TransferPlayerInput {
-  from_club_id: number;
-  to_club_id: number;
+  to_club_id: number | null;
   jersey_number?: number;
   notes?: string;
 }

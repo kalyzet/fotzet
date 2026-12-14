@@ -244,7 +244,6 @@ async fn transfer_moves_the_player_and_records_history(app: Application) -> lara
     app.post(format!("/api/v1/players/{}/transfer", player.id))
         .with_cookies_from(&session)
         .json(json!({
-            "from_club_id": club_a.id,
             "to_club_id": club_b.id,
             "jersey_number": 7,
             "notes": "Transfer musim panas",
@@ -286,7 +285,7 @@ async fn transfer_moves_the_player_and_records_history(app: Application) -> lara
         .await?;
     assert_eq!(history.len(), 1);
     assert_eq!(history[0].from_club_id, Some(club_a.id));
-    assert_eq!(history[0].to_club_id, club_b.id);
+    assert_eq!(history[0].to_club_id, Some(club_b.id));
     assert_eq!(history[0].notes.as_deref(), Some("Transfer musim panas"));
 
     Ok(())
@@ -305,13 +304,13 @@ async fn transfer_requires_distinct_owned_clubs(app: Application) -> laravel::Re
 
     app.post(format!("/api/v1/players/{}/transfer", player.id))
         .with_cookies_from(&session)
-        .json(json!({ "from_club_id": club_a.id, "to_club_id": club_a.id }))
+        .json(json!({ "to_club_id": club_a.id }))
         .await
         .assert_unprocessable();
 
     app.post(format!("/api/v1/players/{}/transfer", player.id))
         .with_cookies_from(&session)
-        .json(json!({ "from_club_id": club_a.id, "to_club_id": foreign_club.id }))
+        .json(json!({ "to_club_id": foreign_club.id }))
         .await
         .assert_not_found();
 
@@ -338,7 +337,7 @@ async fn transfer_history_is_listed_per_player(app: Application) -> laravel::Res
 
     app.post(format!("/api/v1/players/{}/transfer", player.id))
         .with_cookies_from(&session)
-        .json(json!({ "from_club_id": club_a.id, "to_club_id": club_b.id }))
+        .json(json!({ "to_club_id": club_b.id }))
         .await
         .assert_created();
 
@@ -354,6 +353,118 @@ async fn transfer_history_is_listed_per_player(app: Application) -> laravel::Res
         .await
         .assert_ok()
         .assert_json_count(1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn transfer_to_free_agent_deactivates_membership(app: Application) -> laravel::Result<()> {
+    let owner = seed_user("coach@example.com").await?;
+    let club_a = seed_club(&owner, "FC Alpha").await?;
+    let player = seed_player(&owner, "Budi").await?;
+    join_squad(&club_a, &player, Some(9)).await?;
+
+    let session = login(&app, "coach@example.com").await;
+
+    app.post(format!("/api/v1/players/{}/transfer", player.id))
+        .with_cookies_from(&session)
+        .json(json!({
+            "to_club_id": null,
+            "notes": "Kontrak habis",
+        }))
+        .await
+        .assert_created()
+        .assert_json_path("from_club_id", club_a.id)
+        .assert_json_path_where("to_club_id", |to_club_id: Option<u64>| to_club_id.is_none());
+
+    // Keanggotaan lama nonaktif dan tidak ada klub tujuan baru.
+    let old = ClubPlayer::query()
+        .filter(ClubPlayer::club_id.eq(club_a.id) & ClubPlayer::player_id.eq(player.id))
+        .first()
+        .await?
+        .expect("old membership row");
+    assert_eq!(old.status, "inactive");
+    assert!(old.left_at.is_some());
+
+    let active_count = ClubPlayer::query()
+        .filter(ClubPlayer::player_id.eq(player.id) & ClubPlayer::status.eq("active"))
+        .get()
+        .await?
+        .len();
+    assert_eq!(active_count, 0);
+
+    let history = PlayerTransfer::query()
+        .filter(PlayerTransfer::player_id.eq(player.id))
+        .get()
+        .await?;
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].from_club_id, Some(club_a.id));
+    assert_eq!(history[0].to_club_id, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn transfer_from_free_agent_joins_club(app: Application) -> laravel::Result<()> {
+    let owner = seed_user("coach@example.com").await?;
+    let club = seed_club(&owner, "FC Alpha").await?;
+    let player = seed_player(&owner, "Budi").await?;
+
+    let session = login(&app, "coach@example.com").await;
+
+    app.post(format!("/api/v1/players/{}/transfer", player.id))
+        .with_cookies_from(&session)
+        .json(json!({
+            "to_club_id": club.id,
+            "jersey_number": 10,
+        }))
+        .await
+        .assert_created()
+        .assert_json_path_where("from_club_id", |from_club_id: Option<u64>| from_club_id.is_none())
+        .assert_json_path("to_club_id", club.id);
+
+    // Keanggotaan baru aktif dengan nomor punggung.
+    let membership = ClubPlayer::query()
+        .filter(ClubPlayer::club_id.eq(club.id) & ClubPlayer::player_id.eq(player.id))
+        .first()
+        .await?
+        .expect("new membership row");
+    assert_eq!(membership.status, "active");
+    assert_eq!(membership.jersey_number, Some(10));
+
+    let history = PlayerTransfer::query()
+        .filter(PlayerTransfer::player_id.eq(player.id))
+        .get()
+        .await?;
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].from_club_id, None);
+    assert_eq!(history[0].to_club_id, Some(club.id));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn free_agent_to_free_agent_is_rejected(app: Application) -> laravel::Result<()> {
+    let owner = seed_user("coach@example.com").await?;
+    // Pemain tanpa klub aktif.
+    let player = seed_player(&owner, "Budi").await?;
+
+    let session = login(&app, "coach@example.com").await;
+
+    // Klub asal diturunkan dari keanggotaan aktif pemain; pemain Free Agent +
+    // tujuan Free Agent berarti tidak ada perubahan — ditolak.
+    app.post(format!("/api/v1/players/{}/transfer", player.id))
+        .with_cookies_from(&session)
+        .json(json!({ "to_club_id": null }))
+        .await
+        .assert_unprocessable();
+
+    // Tidak ada riwayat transfer tersimpan setelah percobaan gagal.
+    let history = PlayerTransfer::query()
+        .filter(PlayerTransfer::player_id.eq(player.id))
+        .get()
+        .await?;
+    assert!(history.is_empty());
 
     Ok(())
 }
