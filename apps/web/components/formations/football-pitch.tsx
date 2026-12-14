@@ -8,7 +8,7 @@ interface FootballPitchProps {
   positions: FormationPosition[];
   squadPlayers: Player[];
   selectedPositionIndex?: number | null;
-  onSelectPosition?: (index: number) => void;
+  onSelectPosition?: (index: number | null) => void;
   onUpdatePositionCoords?: (index: number, x: number, y: number) => void;
   readOnly?: boolean;
 }
@@ -22,6 +22,8 @@ export function FootballPitch({
   readOnly = false,
 }: FootballPitchProps) {
   const [draggingIndex, setDraggingIndex] = React.useState<number | null>(null);
+  const movedRef = React.useRef(false);
+  const startRef = React.useRef({ x: 0, y: 0 });
   const pitchRef = React.useRef<SVGSVGElement>(null);
 
   const playerMap = React.useMemo(() => {
@@ -35,13 +37,25 @@ export function FootballPitch({
   const handlePointerDown = (index: number, e: React.PointerEvent) => {
     if (readOnly) return;
     e.stopPropagation();
+    movedRef.current = false;
+    startRef.current = { x: e.clientX, y: e.clientY };
     setDraggingIndex(index);
-    onSelectPosition?.(index);
     (e.target as Element).setPointerCapture(e.pointerId);
+  };
+
+  const handleBackgroundPointerDown = (e: React.PointerEvent) => {
+    if (readOnly) return;
+    onSelectPosition?.(null);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (draggingIndex === null || readOnly || !pitchRef.current) return;
+    if (!movedRef.current) {
+      const dx = e.clientX - startRef.current.x;
+      const dy = e.clientY - startRef.current.y;
+      if (dx * dx + dy * dy < 16) return;
+      movedRef.current = true;
+    }
     const rect = pitchRef.current.getBoundingClientRect();
     const xPx = e.clientX - rect.left;
     const yPx = e.clientY - rect.top;
@@ -54,24 +68,41 @@ export function FootballPitch({
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
-    if (draggingIndex !== null) {
-      setDraggingIndex(null);
-      try {
-        (e.target as Element).releasePointerCapture(e.pointerId);
-      } catch {
-        // ignore
-      }
+    if (draggingIndex === null) return;
+    const index = draggingIndex;
+    const wasClick = !movedRef.current;
+    setDraggingIndex(null);
+    movedRef.current = false;
+    try {
+      (e.target as Element).releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    if (wasClick) {
+      // Klik tanpa geser: aktifkan / nonaktifkan (toggle) seleksi
+      onSelectPosition?.(selectedPositionIndex === index ? null : index);
+    } else {
+      onSelectPosition?.(index);
     }
   };
 
+  const handlePointerCancel = () => {
+    setDraggingIndex(null);
+    movedRef.current = false;
+  };
+
   return (
-    <div className="relative aspect-[3/4] w-full max-w-md mx-auto overflow-hidden rounded-2xl bg-[#183D2B] shadow-elevated ring-1 ring-foreground/10 select-none">
+    <div
+      className="relative aspect-[3/4] w-full max-w-md mx-auto overflow-hidden rounded-2xl bg-[#183D2B] shadow-elevated ring-1 ring-foreground/10 select-none"
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+    >
       <svg
         ref={pitchRef}
         viewBox="0 0 680 1000"
         className="h-full w-full"
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
+        onPointerDown={handleBackgroundPointerDown}
       >
         {/* Pitch Background Stripes */}
         <rect width="680" height="1000" fill="#183D2B" />
@@ -141,10 +172,6 @@ export function FootballPitch({
               style={{ left, top }}
               className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-grab active:cursor-grabbing group"
               onPointerDown={(e) => handlePointerDown(idx, e)}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectPosition?.(idx);
-              }}
             >
               <div
                 className={`flex flex-col items-center transition-transform duration-150 group-hover:scale-110 ${
