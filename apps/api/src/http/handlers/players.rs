@@ -104,10 +104,29 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(Json(items))
 }
 
+/// Field form (multipart/urlencoded) selalu masuk sebagai `Value::String` berisi teks
+/// mentah; parse ulang agar objek/array JSON tersimpan dengan bentuk aslinya, bukan string.
+fn parse_form_json(value: Option<serde_json::Value>) -> Option<serde_json::Value> {
+    match value? {
+        serde_json::Value::String(text) => {
+            let trimmed = text.trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(serde_json::from_str(trimmed).unwrap_or(serde_json::Value::String(text)))
+            }
+        }
+        other => Some(other),
+    }
+}
+
 pub async fn store(
     Authenticated(user): Authenticated<User>,
-    Valid(input): Valid<StorePlayer>,
+    Valid(mut input): Valid<StorePlayer>,
 ) -> laravel::Result<Created<Player>> {
+    input.attributes = parse_form_json(input.attributes);
+    input.secondary_positions = parse_form_json(input.secondary_positions);
+
     let mut player = create!(Player {
         user_id: user.id,
         ..&input
@@ -130,9 +149,12 @@ pub async fn show(Authenticated(user): Authenticated<User>, player: Player) -> l
 pub async fn update(
     Authenticated(user): Authenticated<User>,
     mut player: Player,
-    Valid(input): Valid<UpdatePlayer>,
+    Valid(mut input): Valid<UpdatePlayer>,
 ) -> laravel::Result<Json<Player>> {
     user.authorize(PlayerPolicy::update, &player).await?;
+
+    input.attributes = parse_form_json(input.attributes);
+    input.secondary_positions = parse_form_json(input.secondary_positions);
 
     update!(player { ..&input }).await?;
 

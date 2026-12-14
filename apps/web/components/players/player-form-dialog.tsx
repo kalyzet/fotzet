@@ -24,7 +24,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { createPlayerSchema, type CreatePlayerSchema } from '@/lib/validations/player';
-import { POSITIONS, PREFERRED_FOOT, parseSecondaryPositions, photoUrl, type Player } from '@/lib/types/player';
+import {
+  INTERNAL_ATTRIBUTE_KEYS,
+  POSITIONS,
+  PREFERRED_FOOT,
+  parseAttributes,
+  parseSecondaryPositions,
+  photoUrl,
+  type Player,
+} from '@/lib/types/player';
 
 interface PlayerFormDialogProps {
   open: boolean;
@@ -126,7 +134,7 @@ export function PlayerFormDialog({
         setPhotoPreview(photoUrl(player.photo_path));
       }
       // Pulihkan status kunci umur dari attributes tersimpan.
-      const attrs = player.attributes ?? {};
+      const attrs = parseAttributes(player.attributes);
       const locked = attrs.age_locked === true;
       setAgeLocked(locked);
       if (locked) {
@@ -184,14 +192,18 @@ export function PlayerFormDialog({
 
   const onFormSubmit = async (data: CreatePlayerSchema) => {
     // Simpan kunci umur ke attributes pemain (tanpa migrasi schema).
-    const attributes: Record<string, unknown> = { ...(player?.attributes ?? {}) };
+    // Salin atribut custom saja: buang key internal (diisi ulang dari form)
+    // dan sisa korupsi objek indeks-karakter dari data lama.
+    const attributes: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(parseAttributes(player?.attributes))) {
+      if (/^\d+$/.test(key)) continue;
+      if ((INTERNAL_ATTRIBUTE_KEYS as readonly string[]).includes(key)) continue;
+      attributes[key] = value;
+    }
     const manualAge = parseInt(ageInput, 10);
     if (ageLocked && !isNaN(manualAge) && manualAge > 0) {
       attributes.age_locked = true;
       attributes.manual_age = manualAge;
-    } else {
-      delete attributes.age_locked;
-      delete attributes.manual_age;
     }
 
     await onSubmit({ ...data, attributes });

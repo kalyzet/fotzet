@@ -110,6 +110,53 @@ async fn users_can_crud_their_players(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn form_encoded_json_fields_are_stored_as_real_json(app: Application) -> laravel::Result<()> {
+    let _user = seed_user("coach@example.com").await?;
+    let session = login(&app, "coach@example.com").await;
+
+    // Frontend mengirim FormData; field JSON datang sebagai teks dan wajib di-parse
+    // backend menjadi objek/array asli, bukan `Value::String`.
+    let response = app
+        .post("/api/v1/players")
+        .with_cookies_from(&session)
+        .form(&[
+            ("name", "Form Player"),
+            ("primary_position", "ST"),
+            ("attributes", r#"{"age_locked":true,"manual_age":30}"#),
+            ("secondary_positions", r#"["GK","CB"]"#),
+        ])
+        .await;
+    response.assert_created();
+    let body = response.json();
+    assert_eq!(body["attributes"]["age_locked"], json!(true));
+    assert_eq!(body["attributes"]["manual_age"], json!(30));
+    assert!(
+        body["secondary_positions"].is_array(),
+        "secondary_positions harus array, dapat: {body}"
+    );
+
+    let player_id = body["id"].as_u64().expect("created player id");
+
+    // Update form-encoded juga mempertahankan bentuk JSON.
+    let updated = app
+        .put(format!("/api/v1/players/{player_id}"))
+        .with_cookies_from(&session)
+        .form(&[
+            ("name", "Form Player Baru"),
+            ("primary_position", "LW"),
+            ("attributes", r#"{"age_locked":true,"manual_age":31}"#),
+        ])
+        .await;
+    updated.assert_ok();
+    let updated_body = updated.json();
+    assert_eq!(updated_body["name"], json!("Form Player Baru"));
+    assert_eq!(updated_body["attributes"]["age_locked"], json!(true));
+    assert_eq!(updated_body["attributes"]["manual_age"], json!(31));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn creating_a_player_requires_name_and_position(app: Application) -> laravel::Result<()> {
     let _user = seed_user("coach@example.com").await?;
     let session = login(&app, "coach@example.com").await;

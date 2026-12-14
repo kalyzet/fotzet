@@ -36,10 +36,10 @@ pub async fn transfer(
         invalid!(to_club_id => "Klub asal dan tujuan tidak boleh sama-sama Free Agent");
     }
 
-    if let (Some(from_id), Some(to_id)) = (from_club_id, input.to_club_id) {
-        if from_id == to_id {
-            invalid!(to_club_id => "Klub asal dan tujuan tidak boleh sama");
-        }
+    if let (Some(from_id), Some(to_id)) = (from_club_id, input.to_club_id)
+        && from_id == to_id
+    {
+        invalid!(to_club_id => "Klub asal dan tujuan tidak boleh sama");
     }
 
     // Klub tujuan: validasi kepemilikan + cek nomor punggung (bila memilih klub).

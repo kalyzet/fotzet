@@ -12,7 +12,8 @@ export interface Player {
   preferred_foot: string | null;
   primary_position: string;
   secondary_positions: string[] | unknown | null;
-  attributes: Record<string, unknown> | null;
+  /// Bisa berupa objek, atau string JSON (data lama dari field form yang tak di-parse).
+  attributes: Record<string, unknown> | string | null;
   jersey_number?: number | null;
   captain_order?: number | null;
   /// Klub aktif pemain dari daftar pemain; null/undefined = Free Agent.
@@ -80,15 +81,33 @@ export function calculateAge(dateOfBirth: string | null): number | null {
   return Math.abs(ageDate.getUTCFullYear() - 1970);
 }
 
+/// Normalisasi `attributes` dari API: field form pernah tersimpan sebagai string JSON
+/// (double-encoded) atau objek indeks-karakter (`{0:'{',1:'"'}`) akibat spread string.
+export function parseAttributes(
+  value: Record<string, unknown> | string | null | undefined
+): Record<string, unknown> {
+  let parsed: unknown = value;
+  // Maksimal 3 tingkat: string -> objek, berjaga bila terbungkus ganda.
+  for (let i = 0; i < 3 && typeof parsed === 'string'; i++) {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return {};
+    }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  return parsed as Record<string, unknown>;
+}
+
 /// Umur tampilan pemain: bila umur dikunci (`attributes.age_locked`),
 /// gunakan `attributes.manual_age` apa adanya; selain itu hitung dari
 /// tanggal lahir secara real-time.
 export function resolveAge(player: {
   date_of_birth: string | null;
-  attributes?: Record<string, unknown> | null;
+  attributes?: Record<string, unknown> | string | null;
 }): number | null {
-  const attrs = player.attributes;
-  if (attrs && attrs.age_locked === true) {
+  const attrs = parseAttributes(player.attributes);
+  if (attrs.age_locked === true) {
     const locked = Number(attrs.manual_age);
     if (Number.isFinite(locked)) return locked;
   }
@@ -100,11 +119,13 @@ export function resolveAge(player: {
 export const INTERNAL_ATTRIBUTE_KEYS = ['age_locked', 'manual_age'] as const;
 
 export function visibleAttributes(
-  attributes: Record<string, unknown> | null | undefined
+  attributes: Record<string, unknown> | string | null | undefined
 ): [string, unknown][] {
-  if (!attributes) return [];
-  return Object.entries(attributes).filter(
-    ([key]) => !(INTERNAL_ATTRIBUTE_KEYS as readonly string[]).includes(key)
+  return Object.entries(parseAttributes(attributes)).filter(
+    ([key]) =>
+      !(INTERNAL_ATTRIBUTE_KEYS as readonly string[]).includes(key) &&
+      // Buang sisa korupsi lama: objek indeks-karakter dari spread string.
+      !/^\d+$/.test(key)
   );
 }
 

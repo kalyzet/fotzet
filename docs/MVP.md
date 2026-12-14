@@ -2,6 +2,21 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.4] — 2026-12-14
+
+### Fixed
+- **Korupsi `player.attributes` (objek indeks-karakter "0: {, 1: \"" di Atribut Tambahan)** — akar masalah ditemukan di dua lapis:
+  - **Backend:** field form (multipart/urlencoded, dipakai frontend via FormData) selalu didekode framework menjadi `Value::String` berisi teks mentah — `serde_json::Value` tidak pernah di-parse dari teks form. Handler `store`/`update` pemain kini menjalankan `parse_form_json` sehingga `attributes` dan `secondary_positions` tersimpan sebagai **objek/array JSON asli**, bukan string terbungkus. Request JSON body (seperti pada test) tetap berjalan normal.
+  - **Frontend:** karena API pernah mengembalikan `attributes` sebagai string, `{ ...(player?.attributes ?? {}) }` pada form dialog meng-*spread* string menjadi objek `{0:'{',1:'"',...}` yang ikut tersimpan (dan terus membesar tiap simpan-ulang). Perbaikan:
+    - Helper baru `parseAttributes()` (`lib/types/player.ts`): menormalkan string JSON (maks. 3 tingkat bungkusan) menjadi objek; nilai non-objek → `{}`.
+    - `visibleAttributes()` kini memakai `parseAttributes` dan **membuang key numerik** (sisa korupsi) selain kunci internal — section "Atribut Tambahan" kembali bersih tanpa data lama perlu dihapus manual.
+    - `resolveAge()` membaca umur kunci lewat `parseAttributes` (aman terhadap data string).
+    - Form dialog (baca & simpan): status Kunci Umur dipulihkan dari `parseAttributes`; saat simpan, hanya atribut custom yang disalin (key internal diisi ulang dari form, key numerik korupsi dibuang) — **self-healing**: pemain tersimpan ulang otomatis membersihkan datanya.
+    - Tipe `Player.attributes` dilebarkan menjadi `Record<string, unknown> | string | null`.
+
+### Tests
+- Test feature baru `form_encoded_json_fields_are_stored_as_real_json` (`apps/api/tests/players.rs`): POST + PUT via `.form()` (urlencoded, meniru FormData) dengan `attributes`/`secondary_positions` sebagai teks JSON — respons wajib berupa objek/array asli. 13 test players lolos.
+
 ## [1.4.3] — 2026-12-14
 
 ### Added
