@@ -80,6 +80,21 @@ export function calculateAge(dateOfBirth: string | null): number | null {
   return Math.abs(ageDate.getUTCFullYear() - 1970);
 }
 
+/// Umur tampilan pemain: bila umur dikunci (`attributes.age_locked`),
+/// gunakan `attributes.manual_age` apa adanya; selain itu hitung dari
+/// tanggal lahir secara real-time.
+export function resolveAge(player: {
+  date_of_birth: string | null;
+  attributes?: Record<string, unknown> | null;
+}): number | null {
+  const attrs = player.attributes;
+  if (attrs && attrs.age_locked === true) {
+    const locked = Number(attrs.manual_age);
+    if (Number.isFinite(locked)) return locked;
+  }
+  return calculateAge(player.date_of_birth);
+}
+
 export interface ClubPlayer {
   id: number;
   club_id: number;
@@ -150,3 +165,39 @@ export const PREFERRED_FOOT = [
   { value: 'right', label: 'Right' },
   { value: 'both', label: 'Both' },
 ] as const;
+
+// Urutan posisi standar: GK → Defender → Midfielder → Forward.
+export const POSITION_ORDER = [
+  'GK',
+  'CB',
+  'LB',
+  'RB',
+  'LWB',
+  'RWB',
+  'CDM',
+  'CM',
+  'CAM',
+  'LM',
+  'RM',
+  'LW',
+  'RW',
+  'CF',
+  'ST',
+] as const;
+
+function positionRank(position: string): number {
+  const index = (POSITION_ORDER as readonly string[]).indexOf(position);
+  return index === -1 ? POSITION_ORDER.length : index;
+}
+
+/// Urutkan daftar pemain berdasarkan posisi (GK → ST); pemain dengan posisi
+/// sama diurutkan berdasarkan nama agar stabil.
+export function sortByPosition<T extends { name: string; primary_position: string }>(
+  players: T[]
+): T[] {
+  return [...players].sort((a, b) => {
+    const diff = positionRank(a.primary_position) - positionRank(b.primary_position);
+    if (diff !== 0) return diff;
+    return a.name.localeCompare(b.name);
+  });
+}

@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, fetchClub, type Club } from "@/lib/clubs";
 import { getClubPlayers } from "@/lib/api/players";
 import type { Player } from "@/lib/types/player";
+import { sortByPosition } from "@/lib/types/player";
 import { fetchFormations, type Formation } from "@/lib/formations";
 import { fetchTactics, type Tactic } from "@/lib/tactics";
 import { FootballPitch } from "@/components/formations/football-pitch";
@@ -42,7 +43,7 @@ export function ClubDetailContent({ id }: { id: string }) {
       fetchTactics(id),
     ])
       .then(([club, squad, formations, tactics]) =>
-        setStatus({ kind: "ready", club, squad, formations, tactics })
+        setStatus({ kind: "ready", club, squad: sortByPosition(squad), formations, tactics })
       )
       .catch((error: unknown) => {
         const notFound =

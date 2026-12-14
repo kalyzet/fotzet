@@ -2,7 +2,7 @@
 
 import React from "react";
 import { PlayerAvatar } from "@/components/players/player-avatar";
-import type { Player } from "@/lib/types/player";
+import { sortByPosition, type Player } from "@/lib/types/player";
 import { findSlotAtPoint } from "./football-pitch";
 
 interface SquadListPanelProps {
@@ -34,6 +34,7 @@ export function SquadListPanel({
 
   const isSelfDragging = ghost !== null;
   const isDropZone = activeDragPlayerId != null && !isSelfDragging;
+  const sortedPlayers = sortByPosition(players);
 
   const endDrag = () => {
     stateRef.current = null;
@@ -110,12 +111,12 @@ export function SquadListPanel({
         ) : null}
 
         <div className="mt-3 max-h-[560px] space-y-1.5 overflow-y-auto pr-1">
-          {players.length === 0 ? (
+          {sortedPlayers.length === 0 ? (
             <p className="rounded-lg bg-surface px-3 py-4 text-center text-xs text-muted-foreground">
               Semua pemain sudah di lapangan.
             </p>
           ) : (
-            players.map((player) => (
+            sortedPlayers.map((player) => (
               <div
                 key={player.id}
                 onPointerDown={(e) => handleItemPointerDown(player, e)}

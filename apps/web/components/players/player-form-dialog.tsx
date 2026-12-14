@@ -44,6 +44,7 @@ export function PlayerFormDialog({
 }: PlayerFormDialogProps & { onOpenChangeChange?: void }) {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [ageInput, setAgeInput] = useState<string>('');
+  const [ageLocked, setAgeLocked] = useState(false);
   const isEdit = !!player;
 
   const {
@@ -73,8 +74,10 @@ export function PlayerFormDialog({
   const dateOfBirth = watch('date_of_birth');
   const secondaryPositions = watch('secondary_positions') || [];
 
-  // Calculate age when dateOfBirth changes
+  // Calculate age when dateOfBirth changes — dilewati saat umur dikunci
+  // agar tidak menimpa angka umur yang dikunci manual.
   useEffect(() => {
+    if (ageLocked) return;
     if (dateOfBirth) {
       const dob = new Date(dateOfBirth);
       if (!isNaN(dob.getTime())) {
@@ -89,11 +92,13 @@ export function PlayerFormDialog({
     } else {
       setAgeInput('');
     }
-  }, [dateOfBirth]);
+  }, [dateOfBirth, ageLocked]);
 
   const handleAgeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setAgeInput(val);
+    // Umur dikunci: angka bebas diubah tanpa mengubah tanggal lahir.
+    if (ageLocked) return;
     const ageNum = parseInt(val, 10);
     if (!isNaN(ageNum) && ageNum > 0 && ageNum < 100) {
       const targetYear = new Date().getFullYear() - ageNum;
@@ -120,10 +125,21 @@ export function PlayerFormDialog({
       if (player.photo_path) {
         setPhotoPreview(photoUrl(player.photo_path));
       }
+      // Pulihkan status kunci umur dari attributes tersimpan.
+      const attrs = player.attributes ?? {};
+      const locked = attrs.age_locked === true;
+      setAgeLocked(locked);
+      if (locked) {
+        const manualAge = Number(attrs.manual_age);
+        if (Number.isFinite(manualAge)) {
+          setAgeInput(String(manualAge));
+        }
+      }
     } else if (!open) {
       reset();
       setPhotoPreview(null);
       setAgeInput('');
+      setAgeLocked(false);
     }
   }, [open, player, reset]);
 
@@ -167,7 +183,18 @@ export function PlayerFormDialog({
   };
 
   const onFormSubmit = async (data: CreatePlayerSchema) => {
-    await onSubmit(data);
+    // Simpan kunci umur ke attributes pemain (tanpa migrasi schema).
+    const attributes: Record<string, unknown> = { ...(player?.attributes ?? {}) };
+    const manualAge = parseInt(ageInput, 10);
+    if (ageLocked && !isNaN(manualAge) && manualAge > 0) {
+      attributes.age_locked = true;
+      attributes.manual_age = manualAge;
+    } else {
+      delete attributes.age_locked;
+      delete attributes.manual_age;
+    }
+
+    await onSubmit({ ...data, attributes });
     if (!isLoading) {
       onOpenChange(false);
     }
@@ -301,7 +328,22 @@ export function PlayerFormDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="age">Age (Umur)</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="age">Age (Umur)</Label>
+                <label
+                  htmlFor="age_locked"
+                  className="flex cursor-pointer select-none items-center gap-1.5 text-[11px] text-muted-foreground"
+                >
+                  <input
+                    id="age_locked"
+                    type="checkbox"
+                    checked={ageLocked}
+                    onChange={(e) => setAgeLocked(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-primary"
+                  />
+                  Kunci umur
+                </label>
+              </div>
               <Input
                 id="age"
                 type="number"
@@ -311,7 +353,11 @@ export function PlayerFormDialog({
                 onChange={handleAgeChange}
                 placeholder="misal: 25"
               />
-              <p className="text-[11px] text-muted-foreground">Otomatis terhubung dengan tanggal lahir</p>
+              <p className="text-[11px] text-muted-foreground">
+                {ageLocked
+                  ? 'Umur dikunci — tidak ikut berubah dengan tanggal lahir'
+                  : 'Otomatis terhubung dengan tanggal lahir'}
+              </p>
             </div>
           </div>
 

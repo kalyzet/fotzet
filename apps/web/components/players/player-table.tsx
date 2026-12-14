@@ -20,6 +20,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PlayerAvatar } from './player-avatar';
 import type { Player } from '@/lib/types/player';
+import { resolveAge } from '@/lib/types/player';
 
 interface PlayerTableProps {
   players: Player[];
@@ -29,17 +30,7 @@ interface PlayerTableProps {
 }
 
 export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTableProps) {
-  const calculateAge = (dateOfBirth: string | null) => {
-    if (!dateOfBirth) return '-';
-    const today = new Date();
-    const birthDate = new Date(dateOfBirth);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
-  };
+  const calculateAge = (player: Player) => resolveAge(player) ?? '-';
 
   return (
     <div className="rounded-xl border border-border bg-card">
@@ -90,7 +81,7 @@ export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTab
                   </Badge>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
-                  {calculateAge(player.date_of_birth)}
+                  {calculateAge(player)}
                 </TableCell>
                 <TableCell>
                   {player.preferred_foot ? (

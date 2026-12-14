@@ -2,6 +2,19 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.3] — 2026-12-14
+
+### Added
+- **Tombol Close pada Notifikasi** — `<Toaster />` (sonner) kini memakai `closeButton`, sehingga semua toast (success/error/warning) punya tombol `X` di pojok kanan atas untuk menutup lebih cepat.
+- **Fitur Kunci Umur pada Form Pemain** — checkbox "Kunci umur" di dekat kolom Age pada dialog Add/Edit Player:
+  - Saat aktif, angka umur tidak lagi tersinkronisasi otomatis dengan Tanggal Lahir (edit umur tidak mengubah tanggal lahir, dan sebaliknya); saat dinonaktifkan, umur kembali sinkron dari tanggal lahir.
+  - Status kunci + umur manual disimpan ke kolom JSON `attributes` pemain (`age_locked`, `manual_age`) — tanpa migrasi database.
+  - Umur kunci dipakai saat tampil di tabel pemain dan Detail Pemain (`resolveAge`), bukan dihitung ulang dari tanggal lahir.
+
+### Changed
+- **Status Detail Pemain** — badge status di Detail Pemain kini menampilkan **nama klub** tempat pemain aktif (sebelumnya teks generik "Aktif di Klub"); tanpa klub tetap "Free Agent".
+- **Urutan Squad Berdasarkan Posisi** — daftar pemain di Squad Overview halaman detail klub dan panel Squad pada editor formasi kini diurutkan posisi standar **GK → Defender → Midfielder → Forward (GK ke ST)**, dengan tie-break nama (`sortByPosition` di `lib/types/player.ts`).
+
 ## [1.4.2] — 2026-12-13
 
 ### Added

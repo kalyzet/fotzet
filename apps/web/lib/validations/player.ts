@@ -10,6 +10,7 @@ export const createPlayerSchema = z.object({
   weight_kg: z.number().min(30).max(150).optional(),
   preferred_foot: z.enum(['left', 'right', 'both']).optional(),
   secondary_positions: z.array(z.string()).max(5, 'Maksimal 5 posisi lainnya').optional(),
+  attributes: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const updatePlayerSchema = createPlayerSchema;

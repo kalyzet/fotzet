@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { PlayerAvatar } from './player-avatar';
 import type { Player, PlayerTransfer } from '@/lib/types/player';
-import { POSITIONS, parseSecondaryPositions } from '@/lib/types/player';
+import { POSITIONS, parseSecondaryPositions, resolveAge } from '@/lib/types/player';
 import type { Club } from '@/lib/clubs';
 import { getPlayerTransferHistory } from '@/lib/api/players';
 
@@ -64,18 +64,6 @@ export function PlayerDetailSheet({
     return POSITIONS.find((p) => p.value === value)?.label || value;
   };
 
-  const calculateAge = (dateOfBirth: string | null) => {
-    if (!dateOfBirth) return null;
-    const today = new Date();
-    const birthDate = new Date(dateOfBirth);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
-  };
-
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '-';
     return new Date(dateString).toLocaleDateString('id-ID', {
@@ -85,7 +73,7 @@ export function PlayerDetailSheet({
     });
   };
 
-  const age = calculateAge(player.date_of_birth);
+  const age = resolveAge(player);
   const secondaryPositions = parseSecondaryPositions(player.secondary_positions);
 
   return (
@@ -124,7 +112,9 @@ export function PlayerDetailSheet({
                 )}
                 {player.status && (
                   <Badge variant={player.status === 'active' ? 'default' : 'outline'} className="text-xs">
-                    {player.status === 'active' ? 'Aktif di Klub' : 'Free Agent'}
+                    {player.status === 'active' && player.club_id
+                      ? clubName(player.club_id)
+                      : 'Free Agent'}
                   </Badge>
                 )}
               </div>
