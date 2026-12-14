@@ -19,6 +19,7 @@ import { fetchTactics, type Tactic } from "@/lib/tactics";
 import { FootballPitch } from "@/components/formations/football-pitch";
 import { EditSquadDialog } from "@/components/clubs/edit-squad-dialog";
 import { ClubLogo } from "@/components/clubs/club-logo";
+import { PlayerAvatar } from "@/components/players/player-avatar";
 
 type Status =
   | { kind: "loading" }
@@ -210,9 +211,18 @@ export function ClubDetailContent({ id }: { id: string }) {
                     className="flex items-center justify-between rounded-xl bg-surface p-3 ring-1 ring-border"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-elevated text-xs font-semibold text-primary ring-1 ring-border font-mono">
-                        {player.jersey_number ?? player.name.charAt(0)}
-                      </div>
+                      {player.jersey_number != null ? (
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-elevated text-xs font-semibold text-primary ring-1 ring-border font-mono">
+                          {player.jersey_number}
+                        </div>
+                      ) : (
+                        <PlayerAvatar
+                          name={player.name}
+                          photoPath={player.photo_path}
+                          size="sm"
+                          className="h-8 w-8 shrink-0 ring-1 ring-border"
+                        />
+                      )}
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">{player.name}</p>
                         <p className="text-xs text-muted-foreground">{player.primary_position}</p>

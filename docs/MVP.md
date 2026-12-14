@@ -2,6 +2,16 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.5] — 2026-12-14
+
+### Added
+- **Pengelompokan pemain per status/klub di halaman `/players`** — daftar pemain tidak lagi satu tabel panjang (halaman lebih lega):
+  - **Card memanjang per grup** urut: **Free Agent di paling atas** (pemain baru otomatis masuk sini), lalu satu card per **klub** urut A–Z. Card berisi logo klub (`ClubLogo`) atau ikon Free Agent, nama, badge jumlah pemain, dan chevron.
+  - **Klik card → accordion** tabel `PlayerTable` muncul di bawahnya (default **semua tertutup**); klik lagi menutup. Tabel, baris, menu Detail/Edit/Delete, dan seluruh fitur lain (search, filter posisi/status, dialog add/edit/transfer/delete, empty state) **persis seperti sebelumnya** — pengelompokan murni frontend dari `club_id`/`status` yang sudah ada, tanpa ubah API.
+  - Grup yang kosong akibat search/filter tidak ditampilkan; bila seluruh hasil filter kosong, pesan "Tidak ada pemain ditemukan" tampil seperti biasa. Klub yang tak ada di daftar klub (mis. terhapus) diberi label fallback `Klub #id`.
+  - Setelah **create player sukses**, grup Free Agent dibuka otomatis sehingga pemain baru langsung terlihat.
+  - Komponen baru `components/players/player-group-list.tsx`; `PlayerTable` kini punya prop opsional `bare` (tanpa bungkus card) agar menyatu dengan chrome card grup.
+
 ## [1.4.4] — 2026-12-14
 
 ### Fixed
@@ -18,6 +28,7 @@ Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum 
       - Efek dirapikan jadi tiga cabang eksplisit: tutup → reset; buka-edit → isi data; buka-Add → `reset()` ke defaultValues kosong + bersihkan pratinjau foto/umur.
 
 ### Changed
+- **Avatar Daftar Pemain Skuad (halaman detail klub)** — pemain **dengan nomor punggung** tetap menampilkan nomornya di lingkaran avatar; pemain **tanpa nomor punggung** kini menampilkan foto profil (`PlayerAvatar`: foto pemain bila ada, jika tidak `/default_player.png`) — sebelumnya menampilkan inisial huruf pertama nama.
 - **Posisi tombol close notifikasi** — tombol `X` pada toast (sonner `closeButton`) kini berada di **pojok kanan atas** notifikasi (bawaan sonner: pojok kiri atas). Override variabel CSS `--toast-close-button-*` di `app/globals.css` dengan selector lebih spesifik agar menang atas CSS sonner yang disuntik runtime.
 
 ### Tests

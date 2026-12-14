@@ -25,6 +25,7 @@ import {
 import { PageHeader } from '@/components/layout/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PlayerTable } from '@/components/players/player-table';
+import { PlayerGroupList, type PlayerGroup } from '@/components/players/player-group-list';
 import { PlayerFormDialog } from '@/components/players/player-form-dialog';
 import { PlayerDetailSheet } from '@/components/players/player-detail-sheet';
 import { PlayerTableSkeleton } from '@/components/players/player-table-skeleton';
@@ -42,6 +43,8 @@ export function PlayersContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [positionFilter, setPositionFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  // Kunci grup yang sedang terbuka (accordion); default semua tertutup.
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
 
   // Form dialog state
   const [formOpen, setFormOpen] = useState(false);
@@ -102,6 +105,47 @@ export function PlayersContent() {
       return matchesSearch && matchesPosition && matchesStatus;
     });
   }, [players, searchQuery, positionFilter, statusFilter]);
+
+  // Kelompokkan pemain terfilter: Free Agent di paling atas, lalu per klub (A–Z).
+  const groupedPlayers = useMemo<PlayerGroup[]>(() => {
+    const free: Player[] = [];
+    const byClub = new Map<number, Player[]>();
+    for (const player of filteredPlayers) {
+      if (player.club_id == null) {
+        free.push(player);
+        continue;
+      }
+      const list = byClub.get(player.club_id);
+      if (list) list.push(player);
+      else byClub.set(player.club_id, [player]);
+    }
+
+    const groups: PlayerGroup[] = [];
+    if (free.length > 0) {
+      groups.push({ key: 'free', label: 'Free Agent', players: free, logoPath: null, isFree: true });
+    }
+    const clubGroups: PlayerGroup[] = [...byClub.entries()].map(([clubId, list]) => {
+      const club = clubs.find((c) => c.id === clubId);
+      return {
+        key: `club:${clubId}`,
+        label: club?.name ?? `Klub #${clubId}`,
+        players: list,
+        logoPath: club?.logo_path ?? null,
+        isFree: false,
+      };
+    });
+    clubGroups.sort((a, b) => a.label.localeCompare(b.label));
+    return [...groups, ...clubGroups];
+  }, [filteredPlayers, clubs]);
+
+  const toggleGroup = useCallback((key: string) => {
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }, []);
 
   const handleAddPlayer = () => {
     setEditingPlayer(null);
@@ -182,6 +226,8 @@ export function PlayersContent() {
         toast.success('Player created', {
           description: `${created.name} has been added successfully`,
         });
+        // Pemain baru otomatis Free Agent — buka grupnya supaya langsung terlihat.
+        setOpenGroups((prev) => new Set(prev).add('free'));
       }
       loadPlayers();
       setFormOpen(false);
@@ -303,10 +349,22 @@ export function PlayersContent() {
         />
       )}
 
-      {/* Player Table */}
-      {showTable && (
+      {/* Player Groups (Free Agent + per klub) */}
+      {showTable && filteredPlayers.length > 0 && (
+        <PlayerGroupList
+          groups={groupedPlayers}
+          openKeys={openGroups}
+          onToggle={toggleGroup}
+          onEdit={handleEditPlayer}
+          onDelete={handleDeletePlayer}
+          onRowClick={handleRowClick}
+        />
+      )}
+
+      {/* Filter menghasilkan nol pemain — pesan kosong seperti tabel tunggal dulu */}
+      {showTable && filteredPlayers.length === 0 && (
         <PlayerTable
-          players={filteredPlayers}
+          players={[]}
           onEdit={handleEditPlayer}
           onDelete={handleDeletePlayer}
           onRowClick={handleRowClick}

@@ -27,13 +27,15 @@ interface PlayerTableProps {
   onEdit: (player: Player) => void;
   onDelete: (player: Player) => void;
   onRowClick?: (player: Player) => void;
+  /** Tanpa bungkus card — dipakai di dalam card grup yang sudah punya chrome. */
+  bare?: boolean;
 }
 
-export function PlayerTable({ players, onEdit, onDelete, onRowClick }: PlayerTableProps) {
+export function PlayerTable({ players, onEdit, onDelete, onRowClick, bare = false }: PlayerTableProps) {
   const calculateAge = (player: Player) => resolveAge(player) ?? '-';
 
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div className={bare ? undefined : 'rounded-xl border border-border bg-card'}>
       <Table>
         <TableHeader>
           <TableRow>
