@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { use, useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Plus, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -459,13 +460,20 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                     onClick={handleToggleBall}
                     aria-pressed={doc.ball.visible}
                     title={doc.ball.visible ? "Sembunyikan bola" : "Tampilkan bola"}
-                    className={`pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full text-lg backdrop-blur-sm transition-all ${
+                    className={`pointer-events-auto flex h-9 w-9 overflow-hidden rounded-full backdrop-blur-sm transition-all ${
                       doc.ball.visible
-                        ? "bg-primary/25 ring-2 ring-primary shadow-[0_0_14px_rgba(183,243,107,0.6)]"
-                        : "bg-black/40 opacity-50 ring-1 ring-white/20 hover:opacity-80"
+                        ? "ring-2 ring-primary shadow-[0_0_14px_rgba(183,243,107,0.6)]"
+                        : "opacity-50 grayscale ring-1 ring-white/20 hover:opacity-80"
                     }`}
                   >
-                    ⚽
+                    <Image
+                      src="/ball.jpg"
+                      alt=""
+                      width={36}
+                      height={36}
+                      draggable={false}
+                      className="h-full w-full scale-[1.75] object-cover"
+                    />
                   </button>
                 </div>
               </TacticalBoard>

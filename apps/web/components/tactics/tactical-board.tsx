@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { Player } from "@/lib/types/player";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { MarqueeName, PitchField } from "@/components/formations/pitch-field";
@@ -87,7 +88,7 @@ export function TacticalBoard({
     movedRef.current = false;
     startRef.current = { x: e.clientX, y: e.clientY };
     setDraggingBall(true);
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    (e.target as Element).setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
@@ -224,9 +225,17 @@ export function TacticalBoard({
         <div
           style={{ left: `${ball.position.x}%`, top: `${ball.position.y}%` }}
           onPointerDown={handleBallPointerDown}
-          className="pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2 flex h-6 w-6 cursor-grab touch-none select-none items-center justify-center rounded-full bg-white text-[10px] font-bold text-black shadow-lg ring-2 ring-black active:cursor-grabbing"
+          onDragStart={(e) => e.preventDefault()}
+          className="pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2 h-6 w-6 cursor-grab touch-none select-none overflow-hidden rounded-full shadow-lg ring-2 ring-black active:cursor-grabbing"
         >
-          ⚽
+          <Image
+            src="/ball.jpg"
+            alt=""
+            width={24}
+            height={24}
+            draggable={false}
+            className="h-full w-full scale-[1.75] object-cover"
+          />
         </div>
       )}
 

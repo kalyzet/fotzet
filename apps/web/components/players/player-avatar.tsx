@@ -25,6 +25,7 @@ export function PlayerAvatar({ name, photoPath, size = 'md', className }: Player
         <img
           src={src}
           alt={name}
+          draggable={false}
           className="h-full w-full object-cover"
         />
       ) : (
@@ -34,6 +35,7 @@ export function PlayerAvatar({ name, photoPath, size = 'md', className }: Player
           width={48}
           height={48}
           unoptimized
+          draggable={false}
           className="h-full w-full object-cover"
         />
       )}
