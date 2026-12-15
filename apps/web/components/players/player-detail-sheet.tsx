@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Calendar, Ruler, Weight, Footprints, MapPin, ArrowRightLeft, History, Globe, Shield, Hash } from 'lucide-react';
+import { Calendar, Ruler, Weight, Footprints, MapPin, ArrowRightLeft, History, Globe } from 'lucide-react';
 import {
   Sheet,
   SheetContent,

@@ -42,15 +42,25 @@ export function DatabaseBrowser() {
   const [rowsError, setRowsError] = useState(false);
   const [offset, setOffset] = useState(0);
 
-  const loadTables = useCallback(async () => {
-    try {
-      const list = await fetchDatabaseTables();
-      setTables(list);
-      setSelected((current) => current ?? list[0]?.name ?? null);
-    } catch (error) {
-      setTablesError(true);
-      toast.error(errorMessage(error));
-    }
+  // Promise-chain agar setState hanya di callback (memenuhi
+  // react-hooks/set-state-in-effect saat dipanggil dari effect).
+  const loadTables = useCallback(() => {
+    return fetchDatabaseTables()
+      .then((list) => {
+        setTables(list);
+        const firstTable = list[0]?.name ?? null;
+        setSelected((current) => current ?? firstTable);
+        // Tandai loading baris sebelum effect fetch berjalan (dipanggil di
+        // callback async, bukan sinkron di body effect).
+        if (firstTable) {
+          setRowsLoading(true);
+          setRowsError(false);
+        }
+      })
+      .catch((error) => {
+        setTablesError(true);
+        toast.error(errorMessage(error));
+      });
   }, []);
 
   useEffect(() => {
@@ -60,8 +70,6 @@ export function DatabaseBrowser() {
   useEffect(() => {
     if (!selected) return;
     let cancelled = false;
-    setRowsLoading(true);
-    setRowsError(false);
 
     fetchTableRows(selected, PAGE_SIZE, offset)
       .then((data) => {
@@ -83,9 +91,19 @@ export function DatabaseBrowser() {
 
   function selectTable(name: string) {
     if (name === selected) return;
+    setRowsLoading(true);
+    setRowsError(false);
     setSelected(name);
     setOffset(0);
     setRowsData(null);
+  }
+
+  // Ganti offset baris dengan menyalakan loading di handler (bukan di effect).
+  function changeOffset(next: number) {
+    if (next === offset) return;
+    setRowsLoading(true);
+    setRowsError(false);
+    setOffset(next);
   }
 
   const total = rowsData?.total ?? 0;
@@ -257,7 +275,7 @@ export function DatabaseBrowser() {
                     variant="outline"
                     size="xs"
                     disabled={!canPrevious || rowsLoading}
-                    onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+                    onClick={() => changeOffset(Math.max(0, offset - PAGE_SIZE))}
                   >
                     Sebelumnya
                   </Button>
@@ -265,7 +283,7 @@ export function DatabaseBrowser() {
                     variant="outline"
                     size="xs"
                     disabled={!canNext || rowsLoading}
-                    onClick={() => setOffset(offset + PAGE_SIZE)}
+                    onClick={() => changeOffset(offset + PAGE_SIZE)}
                   >
                     Berikutnya
                   </Button>

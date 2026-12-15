@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Plus, Pencil, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X, ChevronLeft, ChevronRight, Rewind } from "lucide-react";
+import { ArrowLeft, Plus, Pencil, Save, Trash2, AlertCircle, Play, Pause, RotateCcw, Maximize2, X, ChevronLeft, ChevronRight, Rewind } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { fetchClub, type Club } from "@/lib/clubs";

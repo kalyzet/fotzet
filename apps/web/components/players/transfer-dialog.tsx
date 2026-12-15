@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRightLeft } from 'lucide-react';
 import {
@@ -57,7 +57,7 @@ export function TransferDialog({
     handleSubmit,
     formState: { errors },
     setValue,
-    watch,
+    control,
     reset,
   } = useForm<TransferPlayerSchema>({
     resolver: zodResolver(transferPlayerSchema),
@@ -68,7 +68,7 @@ export function TransferDialog({
     },
   });
 
-  const selectedToClub = watch('to_club_id');
+  const selectedToClub = useWatch({ control, name: 'to_club_id' });
 
   // Base UI Select membaca label trigger dari prop `items`, bukan dari children
   // SelectItem — tanpa ini, trigger menampilkan value mentah (ID).
@@ -93,13 +93,17 @@ export function TransferDialog({
       ? clubs.find((club) => club.id === fromClubId)?.name ?? `Klub #${fromClubId}`
       : 'Free Agent';
 
-  // Reset form when dialog opens/closes
-  useEffect(() => {
+  // Reset form when dialog opens/closes — disesuaikan saat render (pola
+  // "adjusting state during render") alih-alih useEffect, agar memenuhi
+  // react-hooks/set-state-in-effect; perilaku identik dengan versi lama.
+  const [prevOpen, setPrevOpen] = useState<boolean | undefined>(undefined);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (!open) {
       reset();
       setPickedPlayerId('');
     }
-  }, [open, reset]);
+  }
 
   const targetPlayerId = player?.id ?? (pickedPlayerId ? Number(pickedPlayerId) : 0);
 

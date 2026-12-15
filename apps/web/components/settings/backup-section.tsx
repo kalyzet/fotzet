@@ -64,7 +64,7 @@ export function BackupSection() {
   const [entries, setEntries] = useState<BackupEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
-  const [pendingName, setPendingName] = useState<string | null>(null);
+  const [pendingName] = useState<string | null>(null);
 
   const [restoreTarget, setRestoreTarget] = useState<BackupEntry | null>(null);
   const [restoreConfirm, setRestoreConfirm] = useState("");
@@ -74,14 +74,18 @@ export function BackupSection() {
   const [deleteTarget, setDeleteTarget] = useState<BackupEntry | null>(null);
   const [deletePending, setDeletePending] = useState(false);
 
-  const refresh = useCallback(async () => {
-    try {
-      setEntries(await listBackups());
-    } catch (error) {
-      toast.error(errorMessage(error));
-    } finally {
-      setLoading(false);
-    }
+  // Promise-chain (bukan async/await) agar setState hanya tercapai di dalam
+  // callback — memenuhi react-hooks/set-state-in-effect untuk pemanggilan
+  // `void refresh()` di effect.
+  const refresh = useCallback(() => {
+    return listBackups()
+      .then((list) => setEntries(list))
+      .catch((error) => {
+        toast.error(errorMessage(error));
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => {

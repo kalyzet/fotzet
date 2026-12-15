@@ -2,6 +2,22 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.15] — 2026-12-16
+
+### Changed
+- **Pembersihan total ESLint `apps/web` — 25 masalah → 0** (sebelumnya 4 error + 21 warning):
+  - **16 unused import/variabel dihapus** — `use` dari `react` (5 file halaman), `RotateCcw`, `Shield, Move, Check`, `Label`, `Hash`, `API_URL` di `lib/formations.ts` & `lib/tactics.ts`, serta setter `setPendingName` yang tak pernah dipanggil di `backup-section`.
+  - **`watch()` → `useWatch()`** di `player-form-dialog` & `transfer-dialog` — menghapus 2 warning `react-hooks/incompatible-library` sekaligus membuka kedua komponen yang sebelumnya **di-skip total oleh React Compiler** (efek sampingnya: efek `set-state` lama di dalamnya ikut baru terdeteksi, lihat Fixed).
+  - **3 warning `@next/next/no-img-element` di-suppress dengan justifikasi** (`club-logo`, `player-avatar`, `player-form-dialog`) — `<img>` dipertahankan karena `photoUrl`/preview memakai URL `data:`/`http` eksternal yang tak didukung `next/image` (butuh `remotePatterns` dan tidak mendukung skema `data:`).
+  - **Prop mati `onOpenChangeChange` dihapus** dari `PlayerFormDialog` (deklarasi tanpa pemanggil).
+
+### Fixed
+- **4 error `react-hooks/set-state-in-effect` diperbaiki dengan pola resmi React "adjusting state during render" / promise chain:**
+  - `edit-squad-dialog` — reset `rows` saat `open`/`squad` berubah pindah dari `useEffect` ke render-adjustment (`prevOpen`/`prevSquad`).
+  - `backup-section` — `refresh()` diubah dari `async/await` menjadi promise chain (`.then/.catch/.finally`) agar setState hanya tercapai di callback.
+  - `database-browser` — `loadTables` diubah ke promise chain (auto-select tabel pertama sekalian menyalakan loading baris); `setRowsLoading`/`setRowsError` keluar dari body effect dan pindah ke `selectTable()` + helper baru `changeOffset()` (pagination).
+  - `player-form-dialog` (efek hitung umur dari tanggal lahir + efek reset form saat buka/tutup) dan `transfer-dialog` (efek reset saat tutup) → render-adjustment dengan sentinel `prevOpen`/`prevPlayer`/`prevDateOfBirth` — efek-efek ini sebelumnya lolos karena komponen di-skip React Compiler akibat `watch()`; perilaku dijaga identik dengan versi `useEffect` lama.
+
 ## [1.4.14] — 2026-12-15
 
 ### Changed

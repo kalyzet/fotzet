@@ -22,6 +22,7 @@ export function PlayerAvatar({ name, photoPath, size = 'md', className }: Player
   return (
     <Avatar className={cn(sizeClasses[size], className)}>
       {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- photoUrl bisa berupa data: (base64) — next/image tidak mendukung data:/URL dinamis
         <img
           src={src}
           alt={name}

@@ -1,4 +1,4 @@
-import { API_URL, apiFetch } from "./api";
+import { apiFetch } from "./api";
 
 /** Bidak pemain di tactical board. */
 export interface TacticalPiece {

@@ -1,4 +1,4 @@
-import { API_URL, apiFetch } from "./api";
+import { apiFetch } from "./api";
 
 export interface FormationPosition {
   id?: number;

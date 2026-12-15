@@ -22,6 +22,7 @@ export function ClubLogo({ name, logoPath, size = "md", className }: ClubLogoPro
   return (
     <Avatar className={cn(sizeClasses[size], className)}>
       {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- URL dinamis dari API (http/storage); next/image butuh remotePatterns yang bisa berubah
         <img
           src={src}
           alt={`Logo ${name}`}

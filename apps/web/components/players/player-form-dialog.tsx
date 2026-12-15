@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -45,11 +45,10 @@ interface PlayerFormDialogProps {
 export function PlayerFormDialog({
   open,
   onOpenChange,
-  onOpenChangeChange,
   onSubmit,
   player,
   isLoading = false,
-}: PlayerFormDialogProps & { onOpenChangeChange?: void }) {
+}: PlayerFormDialogProps) {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [ageInput, setAgeInput] = useState<string>('');
   const [ageLocked, setAgeLocked] = useState(false);
@@ -60,7 +59,7 @@ export function PlayerFormDialog({
     handleSubmit,
     formState: { errors },
     setValue,
-    watch,
+    control,
     reset,
   } = useForm<CreatePlayerSchema>({
     resolver: zodResolver(createPlayerSchema),
@@ -76,31 +75,38 @@ export function PlayerFormDialog({
     },
   });
 
-  const selectedPosition = watch('primary_position');
-  const selectedFoot = watch('preferred_foot');
-  const photoFile = watch('photo');
-  const dateOfBirth = watch('date_of_birth');
-  const secondaryPositions = watch('secondary_positions') || [];
+  const selectedPosition = useWatch({ control, name: 'primary_position' });
+  const selectedFoot = useWatch({ control, name: 'preferred_foot' });
+  const photoFile = useWatch({ control, name: 'photo' });
+  const dateOfBirth = useWatch({ control, name: 'date_of_birth' });
+  const secondaryPositions = useWatch({ control, name: 'secondary_positions' }) || [];
 
   // Calculate age when dateOfBirth changes — dilewati saat umur dikunci
-  // agar tidak menimpa angka umur yang dikunci manual.
-  useEffect(() => {
-    if (ageLocked) return;
-    if (dateOfBirth) {
-      const dob = new Date(dateOfBirth);
-      if (!isNaN(dob.getTime())) {
-        const today = new Date();
-        let age = today.getFullYear() - dob.getFullYear();
-        const monthDiff = today.getMonth() - dob.getMonth();
-        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
-          age--;
+  // agar tidak menimpa angka umur yang dikunci manual. Dihitung saat render
+  // (pola "adjusting state during render") alih-alih useEffect, agar memenuhi
+  // react-hooks/set-state-in-effect; perilaku identik dengan versi lama.
+  const [prevDateOfBirth, setPrevDateOfBirth] = useState<typeof dateOfBirth | undefined>(undefined);
+  const [prevAgeLocked, setPrevAgeLocked] = useState<boolean | undefined>(undefined);
+  if (dateOfBirth !== prevDateOfBirth || ageLocked !== prevAgeLocked) {
+    setPrevDateOfBirth(dateOfBirth);
+    setPrevAgeLocked(ageLocked);
+    if (!ageLocked) {
+      if (dateOfBirth) {
+        const dob = new Date(dateOfBirth);
+        if (!isNaN(dob.getTime())) {
+          const today = new Date();
+          let age = today.getFullYear() - dob.getFullYear();
+          const monthDiff = today.getMonth() - dob.getMonth();
+          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+            age--;
+          }
+          setAgeInput(String(age));
         }
-        setAgeInput(String(age));
+      } else {
+        setAgeInput('');
       }
-    } else {
-      setAgeInput('');
     }
-  }, [dateOfBirth, ageLocked]);
+  }
 
   const handleAgeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -116,16 +122,20 @@ export function PlayerFormDialog({
     }
   };
 
-  // Reset form when dialog opens/closes or player changes
-  useEffect(() => {
+  // Reset form when dialog opens/closes or player changes — disesuaikan saat
+  // render (pola "adjusting state during render") alih-alih useEffect, agar
+  // memenuhi react-hooks/set-state-in-effect; perilaku identik dengan versi lama.
+  const [prevOpen, setPrevOpen] = useState<boolean | undefined>(undefined);
+  const [prevPlayer, setPrevPlayer] = useState<typeof player>(undefined);
+  if (open !== prevOpen || player !== prevPlayer) {
+    setPrevOpen(open);
+    setPrevPlayer(player);
     if (!open) {
       reset();
       setPhotoPreview(null);
       setAgeInput('');
       setAgeLocked(false);
-      return;
-    }
-    if (player) {
+    } else if (player) {
       // `keepDefaultValues: true` wajib — tanpa itu, reset(values) mengganti
       // defaultValues form sehingga reset() berikutnya (saat tutup) justru
       // mengembalikan data pemain ini, dan Add Player ikut terisi data lama.
@@ -163,7 +173,7 @@ export function PlayerFormDialog({
       setAgeInput('');
       setAgeLocked(false);
     }
-  }, [open, player, reset]);
+  }
 
   // Handle photo preview
   useEffect(() => {
@@ -242,6 +252,7 @@ export function PlayerFormDialog({
             <Label>Photo</Label>
             {photoPreview ? (
               <div className="relative inline-block">
+                {/* eslint-disable-next-line @next/next/no-img-element -- preview FileReader = data: URL (base64), tidak bisa diproses next/image */}
                 <img
                   src={photoPreview}
                   alt="Preview"

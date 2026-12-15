@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -52,7 +52,14 @@ export function EditSquadDialog({
   const [rows, setRows] = useState<SquadRowState[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
+  // Reset rows saat dialog dibuka atau squad berubah — pola resmi React
+  // "adjusting state during render" (pengganti useEffect yang melanggar
+  // react-hooks/set-state-in-effect); perilaku identik dengan versi lama.
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevSquad, setPrevSquad] = useState(squad);
+  if (open !== prevOpen || squad !== prevSquad) {
+    setPrevOpen(open);
+    setPrevSquad(squad);
     if (open) {
       setRows(
         squad.map((p) => ({
@@ -65,7 +72,7 @@ export function EditSquadDialog({
         }))
       );
     }
-  }, [open, squad]);
+  }
 
   const updateRow = (playerId: number, field: 'jersey_number' | 'captain_order', value: string) => {
     setRows((prev) =>
