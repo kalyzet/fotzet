@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { UserPlus } from "lucide-react";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,10 @@ interface SquadListPanelProps {
   onAddOpponent?: () => void;
   /** Jumlah bidak lawan saat ini di lapangan. */
   opponentCount?: number;
+  /** Workspace taktik: status bola di lapangan (untuk tombol toggle). */
+  ballVisible?: boolean;
+  /** Workspace taktik: nyalakan/sembunyikan bola. */
+  onToggleBall?: () => void;
 }
 
 const MAX_OPPONENTS = 11;
@@ -38,6 +43,8 @@ export function SquadListPanel({
   hint,
   onAddOpponent,
   opponentCount = 0,
+  ballVisible = false,
+  onToggleBall,
 }: SquadListPanelProps) {
   const [ghost, setGhost] = React.useState<{
     player: Player;
@@ -133,6 +140,28 @@ export function SquadListPanel({
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Squad</h3>
           <div className="flex items-center gap-1.5">
+            {onToggleBall ? (
+              <button
+                type="button"
+                onClick={onToggleBall}
+                aria-pressed={ballVisible}
+                title={ballVisible ? "Sembunyikan bola" : "Tampilkan bola"}
+                className={`flex h-7 w-7 overflow-hidden rounded-full transition-all ${
+                  ballVisible
+                    ? "ring-2 ring-primary shadow-[0_0_10px_rgba(183,243,107,0.6)]"
+                    : "opacity-40 grayscale ring-1 ring-foreground/15 hover:opacity-70"
+                }`}
+              >
+                <Image
+                  src="/ball.jpg"
+                  alt=""
+                  width={28}
+                  height={28}
+                  draggable={false}
+                  className="h-full w-full scale-[1.75] object-cover"
+                />
+              </button>
+            ) : null}
             {onAddOpponent ? (
               <Button
                 variant="destructive"

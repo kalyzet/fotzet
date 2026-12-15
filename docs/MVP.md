@@ -2,6 +2,20 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.12] — 2026-12-14
+
+### Changed
+- **Lapangan tactical board dibersihkan total** — label "Skenario: …" (sisa overlay terakhir di pojok katas lapangan) dihapus; kini lapangan **bersih tanpa teks apa pun**, hanya berisi pitch SVG + bidak pemain + bidak lawan + bola. Nama skenario tetap terlihat di tab Skenario (kiri) dan section "Pengaturan Skenario".
+
+## [1.4.11] — 2026-12-14
+
+### Changed
+- **Tombol on/off bola dipindahkan dari lapangan ke container Squad** — kini berada di **samping kiri tombol tambah lawan (UserPlus)**, urutan header: `Squad … [⚽][+ lawan][badge "n di lapangan"]`.
+  - Tampilan sama seperti sebelumnya: gambar bola lingkaran (crop `scale-1.75`) — saat **ON** menyala (`ring-primary` + glow hijau), saat **OFF** redup grayscale.
+  - Ukuran menyesuaikan header panel (`h-7 w-7` sejajar `size="icon-sm"`).
+  - Overlay header lapangan kini hanya berisi label "Skenario: …" (tombol ⚽ dihapus dari sana).
+  - `SquadListPanel` mendapat props opsional `ballVisible` / `onToggleBall` — halaman formations tidak mengirimnya sehingga tidak ikut berubah.
+
 ## [1.4.10] — 2026-12-14
 
 ### Added

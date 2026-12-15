@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Plus, Pencil, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -583,34 +582,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 onRemoveOpponent={handleRemoveOpponent}
                 onMoveBall={handleMoveBall}
                 onReturnPiece={handleReturnPieceToSquad}
-              >
-                {/* Header overlay: skenario aktif + toggle bola */}
-                <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 p-3 text-white/85 text-xs font-medium">
-                  <span className="bg-black/40 px-2.5 py-1 rounded-md backdrop-blur-sm">
-                    Skenario: {activeScenario?.name} {isPlaying && `(Playing Step ${playbackStep + 1})`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleToggleBall}
-                    aria-pressed={doc.ball.visible}
-                    title={doc.ball.visible ? "Sembunyikan bola" : "Tampilkan bola"}
-                    className={`pointer-events-auto flex h-9 w-9 overflow-hidden rounded-full backdrop-blur-sm transition-all ${
-                      doc.ball.visible
-                        ? "ring-2 ring-primary shadow-[0_0_14px_rgba(183,243,107,0.6)]"
-                        : "opacity-50 grayscale ring-1 ring-white/20 hover:opacity-80"
-                    }`}
-                  >
-                    <Image
-                      src="/ball.jpg"
-                      alt=""
-                      width={36}
-                      height={36}
-                      draggable={false}
-                      className="h-full w-full scale-[1.75] object-cover"
-                    />
-                  </button>
-                </div>
-              </TacticalBoard>
+              />
             </div>
 
             <SquadListPanel
@@ -623,6 +595,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
               onDropOnBoard={handleDropPlayerToBoard}
               onAddOpponent={handleAddOpponent}
               opponentCount={opponents.length}
+              ballVisible={doc.ball.visible}
+              onToggleBall={handleToggleBall}
             />
           </div>
 
