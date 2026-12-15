@@ -22,6 +22,10 @@ interface TacticalBoardProps {
   onReturnPiece?: (index: number) => void;
   /** Saat true, perpindahan posisi bidak/bola lompat instan tanpa animasi CSS (Reset / ganti skenario). */
   instant?: boolean;
+  /** Mode read-only (presentasi) — seluruh interaksi pointer dimatikan, bidak tidak bisa digeser. */
+  readOnly?: boolean;
+  /** Kelas tambahan pada root board (ditimpa paling akhir — menimpa gaya dasar via tailwind-merge). */
+  className?: string;
   children?: React.ReactNode;
 }
 
@@ -51,6 +55,8 @@ export function TacticalBoard({
   onMoveBall,
   onReturnPiece,
   instant = false,
+  readOnly = false,
+  className,
   children,
 }: TacticalBoardProps) {
   const [draggingIndex, setDraggingIndex] = React.useState<number | null>(null);
@@ -214,7 +220,9 @@ export function TacticalBoard({
       data-tactical-board
       className={cn(
         "relative aspect-[3/4] w-full max-w-lg mx-auto overflow-hidden rounded-2xl bg-[#183D2B] shadow-elevated select-none",
-        showDropHint ? "ring-2 ring-primary" : "ring-1 ring-foreground/10"
+        showDropHint ? "ring-2 ring-primary" : "ring-1 ring-foreground/10",
+        readOnly && "pointer-events-none",
+        className
       )}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

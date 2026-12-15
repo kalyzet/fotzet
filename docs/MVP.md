@@ -2,6 +2,20 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.14] — 2026-12-15
+
+### Changed
+- **Mode Presentasi (`Mode Presentasi`) dirombak total**:
+  - **Sidebar aplikasi ikut tersembunyi** — overlay presentasi dinaikkan ke `z-[300]` (sidebar memakai `--z-sidebar: 200` sehingga sebelumnya tampil di atas overlay).
+  - **Lapangan diganti dengan tactical board sungguhan** — placeholder horizontal "Skenario Taktik Berjalan" dihapus; kini memakai `TacticalBoard` **read-only** (prop baru `readOnly` → `pointer-events-none`) dengan tampilan identik halaman workspace (pitch vertikal `aspect-[3/4]`, avatar pemain + jersey + nama, bidak lawan bordir merah, marker bola).
+  - **Data bidak sinkron real-time** — memakai `pieces`/`opponents`/`ball` dari Langkah aktif yang sama dengan workspace (bergerak/geser frame langsung terlihat di kedua tempat).
+  - **Kontrol playback lengkap**: tombol `◀`/`▶` untuk **slide manual per langkah** (bebas maju/mundur tanpa aturan "langkah kosong" dan tanpa membuat langkah baru — read-only), **Putar/Jeda** (maju), **Mundur/Jeda** (playback balik arah), dan **Reset** (lompat instan ke Langkah 1).
+  - State baru `playDirection: 1 | -1` — efek playback kini berjalan dua arah (berhenti otomatis di ujung arah, Langkah kosong tetap dilewati); tombol Play toolbar utama juga arah-aware (`togglePlay(1)`).
+
+### Fixed
+- **Presentasi kini menutup layar secara penuh** — overlay di-portal ke `document.body` (`createPortal`) sehingga `fixed inset-0` selalu menutup viewport tanpa bergantung pada ancestor, dan latar diubah menjadi **solid `bg-black`** (sebelumnya `bg-black/95 backdrop-blur` masih menyisakan bayangan halaman di belakang).
+- **Bagian atas lapangan tidak lagi tertimpa header** — area lapangan presentasi memakai alignment tanpa `items-center` + `pt-5` (jarak ke header), dan board diberi prop `className` baru (`h-full w-auto max-w-full`) agar **fit tinggi area** (rasio 3/4 dijaga) — lapangan selalu tampil penuh tanpa scroll dan tanpa terpotong.
+
 ## [1.4.13] — 2026-12-15
 
 ### Added

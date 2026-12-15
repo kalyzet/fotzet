@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Plus, Pencil, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ArrowLeft, Plus, Pencil, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X, ChevronLeft, ChevronRight, Rewind } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,6 +64,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
 
   // Animation playback & Langkah (keyframe) states
   const [isPlaying, setIsPlaying] = useState(false);
+  /** Arah playback: 1 = maju, -1 = mundur (dipakai mode presentasi). */
+  const [playDirection, setPlayDirection] = useState<1 | -1>(1);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   // Saat true, perpindahan posisi bidak LOMPAT INSTAN (tanpa animasi CSS) —
   // dipakai Reset dan ganti skenario.
@@ -110,17 +113,21 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     loadData();
   }, [loadData]);
 
-  // Playback Langkah nyata: maju ke langkah terisi berikutnya — langkah kosong
-  // tidak dibaca (dilewati), dan playback berhenti di langkah terisi terakhir.
+  // Playback Langkah nyata (maju/mundur): menuju langkah terisi berikutnya sesuai
+  // arah — langkah kosong tidak dibaca (dilewati), dan playback berhenti di ujung
+  // arah tersebut.
   useEffect(() => {
     if (!isPlaying) return;
     const steps = doc?.steps ?? [];
     const occupiedIdx = steps
       .map((s, i) => (isStepOccupied(s) ? i : -1))
       .filter((i) => i >= 0);
-    const next = occupiedIdx.find((i) => i > currentStepIndex);
+    const next =
+      playDirection === 1
+        ? occupiedIdx.find((i) => i > currentStepIndex)
+        : [...occupiedIdx].reverse().find((i) => i < currentStepIndex);
     if (next === undefined) {
-      // Berhenti di langkah terisi terakhir (via callback — bukan setState sinkron di effect).
+      // Berhenti di ujung arah playback (via callback — bukan setState sinkron di effect).
       const stopTimer = setTimeout(() => setIsPlaying(false), 0);
       return () => clearTimeout(stopTimer);
     }
@@ -128,7 +135,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     const delay = isStepOccupied(steps[currentStepIndex]) ? STEP_INTERVAL_MS : 0;
     const timer = setTimeout(() => setCurrentStepIndex(next), delay);
     return () => clearTimeout(timer);
-  }, [isPlaying, currentStepIndex, doc]);
+  }, [isPlaying, playDirection, currentStepIndex, doc]);
 
   const handleSelectScenario = async (scenario: Scenario) => {
     if (scenario.id === activeScenarioId) return;
@@ -362,6 +369,20 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     jumpInstantly(0);
   };
 
+  /**
+   * Toggle playback pada arah tertentu: 1 = maju (toolbar utama & presentasi),
+   * -1 = mundur (presentasi). Klik arah yang sama saat sedang main = jeda;
+   * klik arah lain = ganti arah dan lanjut main.
+   */
+  const togglePlay = (direction: 1 | -1) => {
+    if (isPlaying && playDirection === direction) {
+      setIsPlaying(false);
+      return;
+    }
+    setPlayDirection(direction);
+    setIsPlaying(true);
+  };
+
   const handleAddInstruction = (text: string) => {
     if (!doc || !text.trim()) return;
     setDoc({
@@ -416,60 +437,141 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
       ? "Maksimal 10 langkah"
       : "Langkah berikutnya";
 
+  /**
+   * Geser manual 1 langkah (presentasi, read-only): bebas maju/mundur tanpa
+   * aturan "langkah kosong" dan tanpa membuat langkah baru — playback berhenti.
+   */
+  const presentStep = (delta: 1 | -1) => {
+    setIsPlaying(false);
+    setCurrentStepIndex((i) => Math.min(steps.length - 1, Math.max(0, i + delta)));
+  };
+
   return (
     <div className="space-y-6">
-      {/* Fullscreen Presentation Mode Modal / Overlay */}
-      {isPresentationMode && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col p-6 text-white">
-          <div className="flex items-center justify-between pb-4 border-b border-white/10">
+      {/* Fullscreen Presentation Mode — di-portal ke document.body agar
+          `fixed inset-0` selalu menutup penuh viewport (tanpa ancestor yang
+          bisa mengubah containing block), latar solid hitam, dan z di atas
+          sidebar (z-200) sehingga sidebar ikut tersembunyi; lapangan & bidak
+          memakai TacticalBoard yang sama, read-only, data Langkah aktif sinkron. */}
+      {isPresentationMode &&
+        createPortal(
+          <div className="fixed inset-0 z-[300] flex flex-col bg-black p-6 text-white">
+          {/* Header + kontrol playback */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
             <div>
               <h2 className="text-xl font-bold">{tactic.name} — Presentation Mode</h2>
-              <p className="text-sm text-white/70">Skenario Aktif: {activeScenario?.name} (Langkah {safeIndex + 1}/{steps.length})</p>
+              <p className="text-sm text-white/70">
+                Skenario: {activeScenario?.name} • Langkah {safeIndex + 1}/{steps.length}
+              </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Slide manual per langkah (tanpa aturan langkah kosong, tanpa clone) */}
               <Button
                 variant="outline"
-                className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                onClick={() => setIsPlaying(!isPlaying)}
+                size="icon"
+                className="h-9 w-9 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                disabled={safeIndex === 0}
+                onClick={() => presentStep(-1)}
+                title="Langkah sebelumnya"
+                aria-label="Langkah sebelumnya"
               >
-                {isPlaying ? <Pause className="h-4 w-4 mr-2" /> : <Play className="h-4 w-4 mr-2" />}
-                {isPlaying ? "Jeda" : "Putar Animasi"}
+                <ChevronLeft className="h-4 w-4" />
               </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9 border-white/20 bg-white/10 text-white hover:bg-white/20"
+                disabled={isAtLastStep}
+                onClick={() => presentStep(1)}
+                title="Langkah berikutnya"
+                aria-label="Langkah berikutnya"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+
+              <div className="mx-1 h-5 w-px bg-white/20" />
+
+              {/* Putar maju / jeda */}
+              <Button
+                variant={isPlaying && playDirection === 1 ? "default" : "outline"}
+                className={isPlaying && playDirection === 1 ? "" : "border-white/20 bg-white/10 text-white hover:bg-white/20"}
+                onClick={() => togglePlay(1)}
+              >
+                {isPlaying && playDirection === 1 ? (
+                  <Pause className="mr-1.5 h-4 w-4" />
+                ) : (
+                  <Play className="mr-1.5 h-4 w-4" />
+                )}
+                {isPlaying && playDirection === 1 ? "Jeda" : "Putar"}
+              </Button>
+
+              {/* Putar mundur / jeda */}
+              <Button
+                variant={isPlaying && playDirection === -1 ? "default" : "outline"}
+                className={isPlaying && playDirection === -1 ? "" : "border-white/20 bg-white/10 text-white hover:bg-white/20"}
+                onClick={() => togglePlay(-1)}
+              >
+                {isPlaying && playDirection === -1 ? (
+                  <Pause className="mr-1.5 h-4 w-4" />
+                ) : (
+                  <Rewind className="mr-1.5 h-4 w-4" />
+                )}
+                {isPlaying && playDirection === -1 ? "Jeda" : "Mundur"}
+              </Button>
+
+              {/* Reset ke Langkah 1 (lompat instan) */}
+              <Button
+                variant="outline"
+                className="border-white/20 bg-white/10 text-white hover:bg-white/20"
+                onClick={handleReset}
+                title="Kembali ke Langkah 1"
+              >
+                <RotateCcw className="mr-1.5 h-4 w-4" />
+                Reset
+              </Button>
+
+              <div className="mx-1 h-5 w-px bg-white/20" />
+
               <Button
                 variant="ghost"
                 size="icon"
                 className="text-white hover:bg-white/10"
                 onClick={() => setIsPresentationMode(false)}
+                title="Tutup presentasi"
+                aria-label="Tutup presentasi"
               >
                 <X className="h-6 w-6" />
               </Button>
             </div>
           </div>
 
-          <div className="flex-1 flex items-center justify-center p-8">
-            <div className="relative aspect-[16/10] w-full max-w-5xl overflow-hidden rounded-3xl bg-[#183D2B] shadow-2xl ring-2 ring-white/20 p-6 flex flex-col justify-between">
-              <div className="flex items-center justify-between text-white/90 text-sm">
-                <span className="bg-black/50 px-3 py-1.5 rounded-lg backdrop-blur-md font-semibold">
-                  {activeScenario?.name} • Fase {safeIndex + 1}
-                </span>
-                <span className="text-xs uppercase tracking-wider text-emerald-400 font-mono">Fotzet Presentation Live</span>
-              </div>
-              <div className="relative flex-1 flex items-center justify-center border border-[#8CB99A]/30 rounded-2xl my-4">
-                <div className="text-center text-white/80 space-y-2">
-                  <p className="text-2xl font-bold tracking-tight">Skenario Taktik Berjalan</p>
-                  <p className="text-sm text-emerald-300">Simulasi pergerakan fase {safeIndex + 1} aktif</p>
-                </div>
-              </div>
-              {doc.instructions.length > 0 && (
-                <div className="bg-black/60 backdrop-blur-md p-4 rounded-xl text-sm text-white/90">
-                  <p className="font-semibold text-emerald-400 mb-1">Instruksi:</p>
-                  <p>{doc.instructions[safeIndex % doc.instructions.length]?.text || doc.instructions[0]?.text}</p>
-                </div>
-              )}
-            </div>
+          {/* Lapangan presentasi — identik tactics, read-only, sinkron Langkah
+              aktif; board di-fit tinggi area (h-full) sehingga selalu penuh
+              dengan jarak ke header, tanpa perlu scroll. */}
+          <div className="flex min-h-0 flex-1 justify-center overflow-hidden pt-5">
+            <TacticalBoard
+              pieces={pieces}
+              opponents={opponents}
+              ball={ball}
+              squadPlayers={squad}
+              instant={instantJump}
+              readOnly
+              className="h-full w-auto max-w-full"
+            />
           </div>
-        </div>
-      )}
+
+          {/* Instruksi untuk langkah aktif */}
+          {doc.instructions.length > 0 && (
+            <div className="border-t border-white/10 pt-4">
+              <div className="mx-auto w-full max-w-lg rounded-xl bg-black/60 p-4 text-sm text-white/90">
+                <p className="mb-1 font-semibold text-emerald-400">Instruksi:</p>
+                <p>{doc.instructions[safeIndex % doc.instructions.length]?.text || doc.instructions[0]?.text}</p>
+              </div>
+            </div>
+          )}
+          </div>,
+          document.body
+        )}
 
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
@@ -727,12 +829,16 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
           <div className="flex items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
             <div className="flex items-center gap-2">
               <Button
-                variant={isPlaying ? "default" : "outline"}
+                variant={isPlaying && playDirection === 1 ? "default" : "outline"}
                 size="sm"
-                onClick={() => setIsPlaying(!isPlaying)}
+                onClick={() => togglePlay(1)}
               >
-                {isPlaying ? <Pause className="h-4 w-4 mr-1.5" /> : <Play className="h-4 w-4 mr-1.5" />}
-                {isPlaying ? "Jeda" : "Putar"}
+                {isPlaying && playDirection === 1 ? (
+                  <Pause className="h-4 w-4 mr-1.5" />
+                ) : (
+                  <Play className="h-4 w-4 mr-1.5" />
+                )}
+                {isPlaying && playDirection === 1 ? "Jeda" : "Putar"}
               </Button>
               <Button
                 variant="outline"
