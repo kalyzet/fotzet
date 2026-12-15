@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import { UserPlus } from "lucide-react";
 import { PlayerAvatar } from "@/components/players/player-avatar";
+import { Button } from "@/components/ui/button";
 import { sortByPosition, type Player } from "@/lib/types/player";
 import { findSlotAtPoint } from "./football-pitch";
 
@@ -17,7 +19,13 @@ interface SquadListPanelProps {
   badgeLabel?: string;
   /** Teks petunjuk pengganti. */
   hint?: string;
+  /** Workspace taktik: tambah satu bidak lawan ke lapangan (maks 11). */
+  onAddOpponent?: () => void;
+  /** Jumlah bidak lawan saat ini di lapangan. */
+  opponentCount?: number;
 }
+
+const MAX_OPPONENTS = 11;
 
 export function SquadListPanel({
   players,
@@ -28,6 +36,8 @@ export function SquadListPanel({
   onDropOnBoard,
   badgeLabel,
   hint,
+  onAddOpponent,
+  opponentCount = 0,
 }: SquadListPanelProps) {
   const [ghost, setGhost] = React.useState<{
     player: Player;
@@ -122,9 +132,27 @@ export function SquadListPanel({
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Squad</h3>
-          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
-            {badgeLabel ?? `${assignedCount}/11 BEST XI`}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {onAddOpponent ? (
+              <Button
+                variant="destructive"
+                size="icon-sm"
+                onClick={onAddOpponent}
+                disabled={opponentCount >= MAX_OPPONENTS}
+                title={
+                  opponentCount >= MAX_OPPONENTS
+                    ? "Maksimal 11 bidak lawan"
+                    : "Tambah bidak lawan"
+                }
+                aria-label="Tambah bidak lawan"
+              >
+                <UserPlus aria-hidden />
+              </Button>
+            ) : null}
+            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
+              {badgeLabel ?? `${assignedCount}/11 BEST XI`}
+            </span>
+          </div>
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
           {hint ?? "Seret pemain ke bidak di lapangan"}

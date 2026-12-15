@@ -10,11 +10,14 @@ import type { TacticalDocumentJson } from "@/lib/tactics";
 
 interface TacticalBoardProps {
   pieces: TacticalDocumentJson["players"];
+  opponents: NonNullable<TacticalDocumentJson["opponents"]>;
   ball: TacticalDocumentJson["ball"];
   squadPlayers: Player[];
   activeDragPlayerId?: number | null;
   onDragStateChange?: (playerId: number | null) => void;
   onMovePiece?: (index: number, x: number, y: number) => void;
+  onMoveOpponent?: (id: string, x: number, y: number) => void;
+  onRemoveOpponent?: (id: string) => void;
   onMoveBall?: (x: number, y: number) => void;
   onReturnPiece?: (index: number) => void;
   children?: React.ReactNode;
@@ -35,16 +38,20 @@ function isOverSquadList(x: number, y: number): boolean {
  */
 export function TacticalBoard({
   pieces,
+  opponents,
   ball,
   squadPlayers,
   activeDragPlayerId = null,
   onDragStateChange,
   onMovePiece,
+  onMoveOpponent,
+  onRemoveOpponent,
   onMoveBall,
   onReturnPiece,
   children,
 }: TacticalBoardProps) {
   const [draggingIndex, setDraggingIndex] = React.useState<number | null>(null);
+  const [draggingOpponentId, setDraggingOpponentId] = React.useState<string | null>(null);
   const [draggingBall, setDraggingBall] = React.useState(false);
   const movedRef = React.useRef(false);
   const startRef = React.useRef({ x: 0, y: 0 });
@@ -75,11 +82,25 @@ export function TacticalBoard({
     return true;
   };
 
+  const isOutsidePitch = (x: number, y: number): boolean => {
+    if (!pitchRef.current) return false;
+    const rect = pitchRef.current.getBoundingClientRect();
+    return x < rect.left || x > rect.right || y < rect.top || y > rect.bottom;
+  };
+
   const handlePiecePointerDown = (index: number, e: React.PointerEvent) => {
     e.stopPropagation();
     movedRef.current = false;
     startRef.current = { x: e.clientX, y: e.clientY };
     setDraggingIndex(index);
+    (e.target as Element).setPointerCapture(e.pointerId);
+  };
+
+  const handleOpponentPointerDown = (id: string, e: React.PointerEvent) => {
+    e.stopPropagation();
+    movedRef.current = false;
+    startRef.current = { x: e.clientX, y: e.clientY };
+    setDraggingOpponentId(id);
     (e.target as Element).setPointerCapture(e.pointerId);
   };
 
@@ -99,6 +120,14 @@ export function TacticalBoard({
       if (isOverSquadList(e.clientX, e.clientY)) return;
       const pt = toPercent(e);
       if (pt) onMoveBall?.(pt.x, pt.y);
+      return;
+    }
+
+    if (draggingOpponentId !== null) {
+      if (!crossedThreshold(e)) return;
+      // Selalu clamp 5–95 — saat kursor keluar lapangan bidak menempel di tepi.
+      const pt = toPercent(e);
+      if (pt) onMoveOpponent?.(draggingOpponentId, pt.x, pt.y);
       return;
     }
 
@@ -131,6 +160,22 @@ export function TacticalBoard({
       return;
     }
 
+    if (draggingOpponentId !== null) {
+      const id = draggingOpponentId;
+      const wasClick = !movedRef.current;
+      setDraggingOpponentId(null);
+      movedRef.current = false;
+      try {
+        (e.target as Element).releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+      if (wasClick) return;
+      // Lepas kursor di luar lapangan = hapus bidak lawan
+      if (isOutsidePitch(e.clientX, e.clientY)) onRemoveOpponent?.(id);
+      return;
+    }
+
     if (draggingIndex === null) return;
     const index = draggingIndex;
     const wasClick = !movedRef.current;
@@ -153,6 +198,7 @@ export function TacticalBoard({
 
   const handlePointerCancel = () => {
     setDraggingIndex(null);
+    setDraggingOpponentId(null);
     setDraggingBall(false);
     movedRef.current = false;
     onDragStateChange?.(null);
@@ -214,6 +260,36 @@ export function TacticalBoard({
                     ?
                   </div>
                 )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Bidak Lawan Layer — avatar default dengan bordir merah */}
+      <div className="absolute inset-0 pointer-events-none">
+        {opponents.map((opponent) => {
+          const isDragging = draggingOpponentId === opponent.id;
+          return (
+            <div
+              key={opponent.id}
+              data-opponent-id={opponent.id}
+              style={{ left: `${opponent.position.x}%`, top: `${opponent.position.y}%` }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-grab active:cursor-grabbing touch-none group"
+              onPointerDown={(e) => handleOpponentPointerDown(opponent.id, e)}
+            >
+              <div
+                className={cn(
+                  "flex flex-col items-center transition-transform duration-150 group-hover:scale-110 z-10",
+                  isDragging && "opacity-70"
+                )}
+              >
+                <PlayerAvatar
+                  name="Lawan"
+                  photoPath={null}
+                  size="sm"
+                  className="h-9 w-9 shadow-lg ring-2 ring-destructive transition-all"
+                />
               </div>
             </div>
           );

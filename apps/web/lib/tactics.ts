@@ -27,6 +27,11 @@ export interface TacticalDocumentJson {
     slot: string;
     position: { x: number; y: number };
   }>;
+  /** Bidak lawan di tactical board (opsional — dokumen lama tidak punya field ini). */
+  opponents?: Array<{
+    id: string;
+    position: { x: number; y: number };
+  }>;
   movements: Array<{
     id: string;
     from: { x: number; y: number };

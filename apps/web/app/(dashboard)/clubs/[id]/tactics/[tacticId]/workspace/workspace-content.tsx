@@ -209,6 +209,46 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     setIsDirty(true);
   };
 
+  const handleAddOpponent = () => {
+    if (opponents.length >= 11) return;
+    const n = opponents.length;
+    const newOpponent = {
+      id: `opp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      // Grid bertahap agar bidak lawan baru tidak menumpuk
+      position: { x: 30 + (n % 4) * 15, y: 35 + Math.floor(n / 4) * 20 },
+    };
+    setDoc((d) => {
+      if (!d) return d;
+      const current = d.opponents ?? [];
+      if (current.length >= 11) return d;
+      return { ...d, opponents: [...current, newOpponent] };
+    });
+    setIsDirty(true);
+  };
+
+  const handleMoveOpponent = (oppId: string, x: number, y: number) => {
+    setDoc((d) =>
+      d
+        ? {
+            ...d,
+            opponents: (d.opponents ?? []).map((o) =>
+              o.id === oppId ? { ...o, position: { x, y } } : o
+            ),
+          }
+        : d
+    );
+    setIsDirty(true);
+  };
+
+  const handleRemoveOpponent = (oppId: string) => {
+    setDoc((d) =>
+      d
+        ? { ...d, opponents: (d.opponents ?? []).filter((o) => o.id !== oppId) }
+        : d
+    );
+    setIsDirty(true);
+  };
+
   const handleAddInstruction = (text: string) => {
     if (!doc || !text.trim()) return;
     setDoc({
@@ -242,6 +282,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
   const activeScenario = tactic.scenarios.find((s) => s.id === activeScenarioId);
 
   const pieces = doc.players ?? [];
+  const opponents = doc.opponents ?? [];
   const placedPlayerIds = new Set(pieces.map((p) => Number(p.playerId)));
   const availablePlayers = squad.filter((p) => !placedPlayerIds.has(p.id));
 
@@ -454,11 +495,14 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
             <div className="min-w-0 flex-1">
               <TacticalBoard
                 pieces={pieces}
+                opponents={opponents}
                 ball={doc.ball}
                 squadPlayers={squad}
                 activeDragPlayerId={activeDragPlayerId}
                 onDragStateChange={setActiveDragPlayerId}
                 onMovePiece={handleMovePiece}
+                onMoveOpponent={handleMoveOpponent}
+                onRemoveOpponent={handleRemoveOpponent}
                 onMoveBall={handleMoveBall}
                 onReturnPiece={handleReturnPieceToSquad}
               >
@@ -499,6 +543,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
               activeDragPlayerId={activeDragPlayerId}
               onDragStateChange={setActiveDragPlayerId}
               onDropOnBoard={handleDropPlayerToBoard}
+              onAddOpponent={handleAddOpponent}
+              opponentCount={opponents.length}
             />
           </div>
 

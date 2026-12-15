@@ -2,6 +2,19 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.9] — 2026-12-14
+
+### Added
+- **Bidak lawan (opponent) di Tactical Board** — tombol `UserPlus` merah (`variant="destructive"`, `size="icon-sm"`) di panel Squad, **di kiri label badge "n di lapangan"**:
+  - Klik menambah 1 bidak lawan; maksimal **11** (tombol nonaktif + title "Maksimal 11 bidak lawan" saat penuh).
+  - Tampilan: avatar `default_player.png` (`PlayerAvatar` tanpa foto) dikelilingi **bordir merah** `ring-2 ring-destructive` — tanpa label.
+  - Posisi awal berupa **grid bertahap** (`x = 30 + (n%4)·15`, `y = 35 + ⌊n/4⌋·20`) agar tidak menumpuk.
+  - **Drag bebas** dengan sistem yang sama persis bidak lain (pointer capture, threshold 16px, clamp % 5–95); tidak memicu highlight panel squad.
+  - **Hapus**: lepaskan kursor **di luar area lapangan** (termasuk di atas panel Squad) setelah digeser → bidak lawan hilang; klik tanpa geser = tidak terhapus.
+  - Disimpan di field baru `doc.opponents[]` (`{ id, position }`, opsional agar dokumen lama tetap valid) — ikut **Simpan Taktik** & **Export JSON**; tanpa perubahan backend (JSONB bebas).
+- `SquadListPanel` mendapat props opsional `onAddOpponent` / `opponentCount` — halaman formations tidak mengirimnya sehingga tampilan & perilaku formations tidak berubah.
+- Badge "n di lapangan" tetap hanya menghitung bidak pemain skuad (bukan bidak lawan).
+
 ## [1.4.8] — 2026-12-14
 
 ### Changed
