@@ -2,20 +2,49 @@
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Plus, Pencil, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X } from "lucide-react";
+import { ArrowLeft, Plus, Pencil, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { fetchClub, type Club } from "@/lib/clubs";
-import { fetchTactic, createScenario, updateScenario, deleteScenario, fetchDocument, updateDocument, type Tactic, type Scenario, type TacticalDocumentJson } from "@/lib/tactics";
+import { fetchTactic, createScenario, updateScenario, deleteScenario, fetchDocument, updateDocument, type Tactic, type Scenario, type TacticalDocumentJson, type TacticalStep } from "@/lib/tactics";
 import { getClubPlayers } from "@/lib/api/players";
 import type { Player } from "@/lib/types/player";
 import { SquadListPanel } from "@/components/formations/squad-list-panel";
 import { TacticalBoard } from "@/components/tactics/tactical-board";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
+
+const MAX_STEPS = 10;
+const STEP_INTERVAL_MS = 1500;
+
+/** Langkah dianggap "terisi" bila punya minimal 1 bidak pemain atau lawan (bola tidak dihitung). */
+function isStepOccupied(step: TacticalStep | undefined): boolean {
+  if (!step) return false;
+  return (step.players?.length ?? 0) > 0 || (step.opponents?.length ?? 0) > 0;
+}
+
+/** Dokumen lama tanpa `steps` dinormalisasi menjadi 1 langkah dari snapshot top-level. */
+function normalizeDoc(d: TacticalDocumentJson): TacticalDocumentJson {
+  if (d.steps && d.steps.length > 0) return d;
+  return {
+    ...d,
+    steps: [{ players: d.players ?? [], opponents: d.opponents ?? [], ball: d.ball }],
+  };
+}
+
+/**
+ * Mirror langkah aktif ke field top-level `players`/`opponents`/`ball`
+ * sebelum simpan/ekspor — konsumen lama (yang belum mengenal `steps`)
+ * tetap melihat posisi bidak terkini.
+ */
+function withMirroredLive(d: TacticalDocumentJson, stepIndex: number): TacticalDocumentJson {
+  const step = d.steps?.[stepIndex];
+  if (!step) return d;
+  return { ...d, players: step.players ?? [], opponents: step.opponents ?? [], ball: step.ball };
+}
 
 export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticId: string }) {
   const [club, setClub] = useState<Club | null>(null);
@@ -32,15 +61,28 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
   const [editingScenarioName, setEditingScenarioName] = useState("");
   const editingScenarioIdRef = useRef<number | null>(null);
 
-  // Phase 7 Animation & Presentation states
+  // Animation playback & Langkah (keyframe) states
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playbackStep, setPlaybackStep] = useState(0);
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  // Saat true, perpindahan posisi bidak LOMPAT INSTAN (tanpa animasi CSS) —
+  // dipakai Reset dan ganti skenario.
+  const [instantJump, setInstantJump] = useState(false);
   const [isPresentationMode, setIsPresentationMode] = useState(false);
 
   // Drag state antara panel squad dan tactical board
   const [activeDragPlayerId, setActiveDragPlayerId] = useState<number | null>(null);
 
   const { confirm, dialog: confirmDialog } = useConfirm();
+
+  // Lompatan instan: render pertama pakai `transition-none`, baru aktifkan
+  // transisi lagi setelah posisi baru ter-commit (tanpa animasi).
+  const jumpInstantly = (index: number) => {
+    setInstantJump(true);
+    setCurrentStepIndex(index);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setInstantJump(false));
+    });
+  };
 
   const loadData = useCallback(() => {
     Promise.all([fetchClub(id), getClubPlayers(Number(id)), fetchTactic(tacticId)])
@@ -53,7 +95,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
           const firstScenario = tacticData.scenarios[0]!;
           setActiveScenarioId(firstScenario.id);
           const documentData = await fetchDocument(firstScenario.id);
-          setDoc(documentData);
+          setDoc(normalizeDoc(documentData));
+          setCurrentStepIndex(0);
         }
         setLoading(false);
       })
@@ -61,22 +104,31 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
         toast.error("Gagal memuat tactical workspace");
         setLoading(false);
       });
-  }, [id, tacticId]);
+  }, [id, tacticId, setCurrentStepIndex]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  // Animation playback timer simulation
+  // Playback Langkah nyata: maju ke langkah terisi berikutnya — langkah kosong
+  // tidak dibaca (dilewati), dan playback berhenti di langkah terisi terakhir.
   useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (isPlaying) {
-      timer = setInterval(() => {
-        setPlaybackStep((prev) => (prev >= 3 ? 0 : prev + 1));
-      }, 1500);
+    if (!isPlaying) return;
+    const steps = doc?.steps ?? [];
+    const occupiedIdx = steps
+      .map((s, i) => (isStepOccupied(s) ? i : -1))
+      .filter((i) => i >= 0);
+    const next = occupiedIdx.find((i) => i > currentStepIndex);
+    if (next === undefined) {
+      // Berhenti di langkah terisi terakhir (via callback — bukan setState sinkron di effect).
+      const stopTimer = setTimeout(() => setIsPlaying(false), 0);
+      return () => clearTimeout(stopTimer);
     }
-    return () => clearInterval(timer);
-  }, [isPlaying]);
+    // Langkah sekarang kosong → langsung lompat (tidak dibaca play).
+    const delay = isStepOccupied(steps[currentStepIndex]) ? STEP_INTERVAL_MS : 0;
+    const timer = setTimeout(() => setCurrentStepIndex(next), delay);
+    return () => clearTimeout(timer);
+  }, [isPlaying, currentStepIndex, doc]);
 
   const handleSelectScenario = async (scenario: Scenario) => {
     if (scenario.id === activeScenarioId) return;
@@ -89,11 +141,12 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     }
     setActiveScenarioId(scenario.id);
     setIsPlaying(false);
-    setPlaybackStep(0);
     try {
       const documentData = await fetchDocument(scenario.id);
-      setDoc(documentData);
+      setDoc(normalizeDoc(documentData));
       setIsDirty(false);
+      // Posisi bidak tidak meluncur antar skenario — lompat instan ke Langkah 1.
+      jumpInstantly(0);
     } catch {
       toast.error("Gagal memuat dokumen skenario");
     }
@@ -173,8 +226,10 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
 
   const handleSave = async () => {
     if (!activeScenarioId || !doc) return;
+    const payload = withMirroredLive(doc, currentStepIndex);
     try {
-      await updateDocument(activeScenarioId, doc);
+      await updateDocument(activeScenarioId, payload);
+      setDoc(payload);
       toast.success("Dokumen taktik berhasil disimpan");
       setIsDirty(false);
     } catch {
@@ -184,7 +239,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
 
   const handleExportJson = () => {
     if (!doc) return;
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(doc, null, 2));
+    const exportDoc = withMirroredLive(doc, currentStepIndex);
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportDoc, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute("href", dataStr);
     downloadAnchor.setAttribute("download", `${tactic?.name || 'tactic'}-${activeScenario?.name || 'tactics'}.json`);
@@ -194,97 +250,116 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     toast.success("Dokumen taktik berhasil diekspor ke JSON");
   };
 
-  const handleToggleBall = () => {
-    if (!doc) return;
-    setDoc({
-      ...doc,
-      ball: {
-        ...doc.ball,
-        visible: !doc.ball.visible,
-      },
-    });
+  // Semua edit bidak pemain/lawan/bola ditulis ke Langkah (frame) yang
+  // sedang aktif — langkah lain tidak tersentuh.
+  const updateActiveStep = (updater: (step: TacticalStep) => TacticalStep) => {
+    setDoc((d) =>
+      d
+        ? {
+            ...d,
+            steps: (d.steps ?? []).map((s, i) => (i === currentStepIndex ? updater(s) : s)),
+          }
+        : d
+    );
     setIsDirty(true);
+  };
+
+  const handleToggleBall = () => {
+    updateActiveStep((s) => ({
+      ...s,
+      ball: { ...s.ball, visible: !s.ball.visible },
+    }));
   };
 
   const handleMovePiece = (index: number, x: number, y: number) => {
-    setDoc((d) =>
-      d
-        ? {
-            ...d,
-            players: (d.players ?? []).map((p, i) =>
-              i === index ? { ...p, position: { x, y } } : p
-            ),
-          }
-        : d
-    );
-    setIsDirty(true);
+    updateActiveStep((s) => ({
+      ...s,
+      players: (s.players ?? []).map((p, i) =>
+        i === index ? { ...p, position: { x, y } } : p
+      ),
+    }));
   };
 
   const handleMoveBall = (x: number, y: number) => {
-    setDoc((d) => (d ? { ...d, ball: { ...d.ball, position: { x, y } } } : d));
-    setIsDirty(true);
+    updateActiveStep((s) => ({ ...s, ball: { ...s.ball, position: { x, y } } }));
   };
 
   const handleDropPlayerToBoard = (playerId: number, x: number, y: number) => {
-    setDoc((d) =>
-      d
-        ? {
-            ...d,
-            players: [
-              ...(d.players ?? []),
-              { playerId, slot: `board-${playerId}`, position: { x, y } },
-            ],
-          }
-        : d
-    );
-    setIsDirty(true);
+    updateActiveStep((s) => ({
+      ...s,
+      players: [
+        ...(s.players ?? []),
+        { playerId, slot: `board-${playerId}`, position: { x, y } },
+      ],
+    }));
   };
 
   const handleReturnPieceToSquad = (index: number) => {
-    setDoc((d) =>
-      d ? { ...d, players: (d.players ?? []).filter((_, i) => i !== index) } : d
-    );
-    setIsDirty(true);
+    updateActiveStep((s) => ({
+      ...s,
+      players: (s.players ?? []).filter((_, i) => i !== index),
+    }));
   };
 
   const handleAddOpponent = () => {
-    if (opponents.length >= 11) return;
-    const n = opponents.length;
-    const newOpponent = {
-      id: `opp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    updateActiveStep((s) => {
+      const current = s.opponents ?? [];
+      if (current.length >= 11) return s;
+      const n = current.length;
       // Grid bertahap agar bidak lawan baru tidak menumpuk
-      position: { x: 30 + (n % 4) * 15, y: 35 + Math.floor(n / 4) * 20 },
-    };
-    setDoc((d) => {
-      if (!d) return d;
-      const current = d.opponents ?? [];
-      if (current.length >= 11) return d;
-      return { ...d, opponents: [...current, newOpponent] };
+      const newOpponent = {
+        id: `opp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+        position: { x: 30 + (n % 4) * 15, y: 35 + Math.floor(n / 4) * 20 },
+      };
+      return { ...s, opponents: [...current, newOpponent] };
     });
-    setIsDirty(true);
   };
 
   const handleMoveOpponent = (oppId: string, x: number, y: number) => {
-    setDoc((d) =>
-      d
-        ? {
-            ...d,
-            opponents: (d.opponents ?? []).map((o) =>
-              o.id === oppId ? { ...o, position: { x, y } } : o
-            ),
-          }
-        : d
-    );
-    setIsDirty(true);
+    updateActiveStep((s) => ({
+      ...s,
+      opponents: (s.opponents ?? []).map((o) =>
+        o.id === oppId ? { ...o, position: { x, y } } : o
+      ),
+    }));
   };
 
   const handleRemoveOpponent = (oppId: string) => {
-    setDoc((d) =>
-      d
-        ? { ...d, opponents: (d.opponents ?? []).filter((o) => o.id !== oppId) }
-        : d
-    );
-    setIsDirty(true);
+    updateActiveStep((s) => ({
+      ...s,
+      opponents: (s.opponents ?? []).filter((o) => o.id !== oppId),
+    }));
+  };
+
+  // ——— Navigasi Langkah (frame) ———
+
+  /** Maju 1 langkah. Di langkah terakhir: clone langkah sekarang jadi Langkah baru. */
+  const goNext = () => {
+    const list = doc?.steps ?? [];
+    if (list.length === 0 || currentStepIndex >= list.length) return;
+    // Langkah kosong tidak bisa dilewati ke depan — harus diisi minimal 1 bidak.
+    if (!isStepOccupied(list[currentStepIndex])) return;
+    if (currentStepIndex >= list.length - 1) {
+      if (list.length >= MAX_STEPS) return;
+      const clone = structuredClone(list[currentStepIndex]!);
+      setDoc((d) => (d ? { ...d, steps: [...(d.steps ?? []), clone] } : d));
+      setIsDirty(true);
+      setCurrentStepIndex(list.length);
+      return;
+    }
+    setCurrentStepIndex((i) => i + 1);
+  };
+
+  /** Mundur 1 langkah (boleh dari langkah kosong). */
+  const goPrev = () => {
+    setCurrentStepIndex((i) => Math.max(0, i - 1));
+  };
+
+  /** Stop playback + lompat instan ke Langkah 1 (tanpa animasi). */
+  const handleReset = () => {
+    setIsPlaying(false);
+    if (currentStepIndex === 0) return;
+    jumpInstantly(0);
   };
 
   const handleAddInstruction = (text: string) => {
@@ -319,10 +394,27 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
 
   const activeScenario = tactic.scenarios.find((s) => s.id === activeScenarioId);
 
-  const pieces = doc.players ?? [];
-  const opponents = doc.opponents ?? [];
+  // ——— Sumber data Langkah aktif ———
+  const steps = doc.steps ?? [];
+  const safeIndex = Math.min(currentStepIndex, Math.max(0, steps.length - 1));
+  const activeStep = steps[safeIndex];
+  const pieces = activeStep?.players ?? [];
+  const opponents = activeStep?.opponents ?? [];
+  const ball = activeStep?.ball ?? doc.ball;
   const placedPlayerIds = new Set(pieces.map((p) => Number(p.playerId)));
   const availablePlayers = squad.filter((p) => !placedPlayerIds.has(p.id));
+
+  // Status navigasi & durasi playback
+  const currentOccupied = isStepOccupied(activeStep);
+  const isAtLastStep = safeIndex >= steps.length - 1;
+  const canGoNext = currentOccupied && (!isAtLastStep || steps.length < MAX_STEPS);
+  const occupiedCount = steps.filter((s) => isStepOccupied(s)).length;
+  const playDurationSec = Math.max(0, (occupiedCount - 1) * (STEP_INTERVAL_MS / 1000));
+  const nextStepTitle = !currentOccupied
+    ? "Isi langkah ini dengan minimal 1 bidak (pemain/lawan) dulu"
+    : isAtLastStep && steps.length >= MAX_STEPS
+      ? "Maksimal 10 langkah"
+      : "Langkah berikutnya";
 
   return (
     <div className="space-y-6">
@@ -332,7 +424,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
           <div className="flex items-center justify-between pb-4 border-b border-white/10">
             <div>
               <h2 className="text-xl font-bold">{tactic.name} — Presentation Mode</h2>
-              <p className="text-sm text-white/70">Skenario Aktif: {activeScenario?.name} (Langkah {playbackStep + 1}/4)</p>
+              <p className="text-sm text-white/70">Skenario Aktif: {activeScenario?.name} (Langkah {safeIndex + 1}/{steps.length})</p>
             </div>
             <div className="flex items-center gap-3">
               <Button
@@ -358,20 +450,20 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
             <div className="relative aspect-[16/10] w-full max-w-5xl overflow-hidden rounded-3xl bg-[#183D2B] shadow-2xl ring-2 ring-white/20 p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between text-white/90 text-sm">
                 <span className="bg-black/50 px-3 py-1.5 rounded-lg backdrop-blur-md font-semibold">
-                  {activeScenario?.name} • Fase {playbackStep + 1}
+                  {activeScenario?.name} • Fase {safeIndex + 1}
                 </span>
                 <span className="text-xs uppercase tracking-wider text-emerald-400 font-mono">Fotzet Presentation Live</span>
               </div>
               <div className="relative flex-1 flex items-center justify-center border border-[#8CB99A]/30 rounded-2xl my-4">
                 <div className="text-center text-white/80 space-y-2">
                   <p className="text-2xl font-bold tracking-tight">Skenario Taktik Berjalan</p>
-                  <p className="text-sm text-emerald-300">Simulasi pergerakan fase {playbackStep + 1} aktif</p>
+                  <p className="text-sm text-emerald-300">Simulasi pergerakan fase {safeIndex + 1} aktif</p>
                 </div>
               </div>
               {doc.instructions.length > 0 && (
                 <div className="bg-black/60 backdrop-blur-md p-4 rounded-xl text-sm text-white/90">
                   <p className="font-semibold text-emerald-400 mb-1">Instruksi:</p>
-                  <p>{doc.instructions[playbackStep % doc.instructions.length]?.text || doc.instructions[0]?.text}</p>
+                  <p>{doc.instructions[safeIndex % doc.instructions.length]?.text || doc.instructions[0]?.text}</p>
                 </div>
               )}
             </div>
@@ -569,11 +661,41 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
         {/* Right: Tactical Board vertikal + Panel Squad + Animation Timeline Toolbar */}
         <div className="xl:col-span-2 space-y-4">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 space-y-3">
+              {/* Bar Langkah — navigasi frame tipis di atas lapangan */}
+              <div className="mx-auto flex w-full max-w-lg items-center justify-between rounded-xl bg-card px-2 py-1.5 ring-1 ring-foreground/10">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  disabled={safeIndex === 0}
+                  onClick={goPrev}
+                  title="Langkah sebelumnya"
+                  aria-label="Langkah sebelumnya"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-sm font-medium">
+                  Langkah {safeIndex + 1}{" "}
+                  <span className="text-muted-foreground">/ {steps.length}</span>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  disabled={!canGoNext}
+                  onClick={goNext}
+                  title={nextStepTitle}
+                  aria-label="Langkah berikutnya"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+
               <TacticalBoard
                 pieces={pieces}
                 opponents={opponents}
-                ball={doc.ball}
+                ball={ball}
                 squadPlayers={squad}
                 activeDragPlayerId={activeDragPlayerId}
                 onDragStateChange={setActiveDragPlayerId}
@@ -582,6 +704,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 onRemoveOpponent={handleRemoveOpponent}
                 onMoveBall={handleMoveBall}
                 onReturnPiece={handleReturnPieceToSquad}
+                instant={instantJump}
               />
             </div>
 
@@ -600,7 +723,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
             />
           </div>
 
-          {/* Animation Timeline Playback Toolbar (Phase 7) */}
+          {/* Animation Timeline Playback Toolbar */}
           <div className="flex items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
             <div className="flex items-center gap-2">
               <Button
@@ -614,10 +737,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setPlaybackStep(0);
-                }}
+                onClick={handleReset}
+                title="Kembali ke Langkah 1"
               >
                 <RotateCcw className="h-4 w-4 mr-1.5" />
                 Reset
@@ -625,18 +746,19 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
             </div>
 
             <div className="flex items-center gap-3 flex-1 max-w-xs px-4">
-              <span className="text-xs font-mono text-muted-foreground">Langkah {playbackStep + 1}/4</span>
+              <span className="text-xs font-mono text-muted-foreground">Langkah {safeIndex + 1}/{steps.length}</span>
               <input
                 type="range"
-                min="0"
-                max="3"
-                value={playbackStep}
-                onChange={(e) => setPlaybackStep(Number(e.target.value))}
+                min="1"
+                max={Math.max(1, steps.length)}
+                value={safeIndex + 1}
+                onChange={(e) => setCurrentStepIndex(Number(e.target.value) - 1)}
                 className="w-full accent-primary cursor-pointer"
+                aria-label="Geser langkah"
               />
             </div>
 
-            <span className="text-xs text-muted-foreground">Durasi: 6.0s</span>
+            <span className="text-xs text-muted-foreground">Durasi: {playDurationSec.toFixed(1)}s</span>
           </div>
         </div>
       </div>

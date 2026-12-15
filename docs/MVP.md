@@ -2,6 +2,17 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.13] — 2026-12-15
+
+### Added
+- **Sistem "Langkah" (keyframe) di Tactical Workspace** — bar tipis `Langkah n / total` dengan tombol `◀`/`▶` tepat di atas lapangan (selebar board `max-w-lg`), masing-masing Langkah adalah **frame snapshot** posisi bidak pemain, bidak lawan, dan bola:
+  - **Data**: field baru `doc.steps[]` (`{ players, opponents, ball }` per Langkah) — **maksimal 10**; dokumen lama otomatis dinormalisasi jadi 1 Langkah dari snapshot top-level; field top-level `players`/`opponents`/`ball` selalu di-mirror ke Langkah aktif saat **Simpan Taktik** & **Export JSON** (kompatibilitas mundur). Tanpa perubahan backend (JSONB bebas).
+  - **Panah `▶`**: maju 1 Langkah; di Langkah terakhir (bila < 10) **membuat Langkah baru berupa clone** Langkah sekarang (tinggal drag ke posisi baru); **dinonaktifkan bila Langkah sekarang kosong** (harus ada minimal 1 bidak pemain/lawan — bola tidak dihitung) atau sudah di Langkah ke-10.
+  - **Panah `◀`**: mundur 1 Langkah (boleh dari Langkah kosong), nonaktif di Langkah 1.
+  - **Playback nyata** (mengganti timer simulasi 0–3): `Putar` maju ke Langkah terisi berikutnya tiap 1,5 dtk — **Langkah kosong tidak dibaca/dilewati**, berhenti otomatis di Langkah terisi terakhir (no-op bila sudah di akhir); **Reset** = stop + **lompat instan** ke Langkah 1 (tanpa animasi); slider & label `Langkah n/total` di toolbar kini memakai Langkah sungguhan, `Durasi` dihitung dinamis `(nLangkahTerisi − 1) × 1,5 dtk`; mode Presentasi ikut menampilkan Langkah nyata.
+  - **Animasi**: transisi CSS `left/top` **900 ms ease-in-out** pada bidak pemain, bidak lawan, dan bola **hanya untuk perubahan posisi** — kemunculan/hilangnya objek (pemain masuk/keluar, lawan ditambah/dihapus, bola on/off) tampil **instan** (mount/unmount, tanpa animasi); transisi dimatikan selama drag (bidak ikut kursor 1:1) dan saat lompatan instan (Reset/ganti skenario) via prop baru `instant` pada `TacticalBoard`.
+  - Semua edit bidak/bola kini ditulis ke **Langkah aktif** saja (Langkah lain tidak tersentuh); `isDirty` tetap menandai perubahan posisi.
+
 ## [1.4.12] — 2026-12-14
 
 ### Changed

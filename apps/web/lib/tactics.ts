@@ -1,5 +1,31 @@
 import { API_URL, apiFetch } from "./api";
 
+/** Bidak pemain di tactical board. */
+export interface TacticalPiece {
+  playerId: string | number;
+  slot: string;
+  position: { x: number; y: number };
+}
+
+/** Bidak lawan di tactical board. */
+export interface TacticalOpponent {
+  id: string;
+  position: { x: number; y: number };
+}
+
+/** State bola (posisi + visibilitas). */
+export interface TacticalBall {
+  visible: boolean;
+  position: { x: number; y: number };
+}
+
+/** Snapshot satu Langkah (frame keyframe) pada tactical workspace. */
+export interface TacticalStep {
+  players: TacticalPiece[];
+  opponents?: TacticalOpponent[];
+  ball: TacticalBall;
+}
+
 export interface TacticalDocumentJson {
   schemaVersion: number;
   metadata: {
@@ -18,20 +44,10 @@ export interface TacticalDocumentJson {
       y: number;
     }>;
   };
-  ball: {
-    visible: boolean;
-    position: { x: number; y: number };
-  };
-  players: Array<{
-    playerId: string | number;
-    slot: string;
-    position: { x: number; y: number };
-  }>;
+  ball: TacticalBall;
+  players: TacticalPiece[];
   /** Bidak lawan di tactical board (opsional — dokumen lama tidak punya field ini). */
-  opponents?: Array<{
-    id: string;
-    position: { x: number; y: number };
-  }>;
+  opponents?: TacticalOpponent[];
   movements: Array<{
     id: string;
     from: { x: number; y: number };
@@ -49,6 +65,14 @@ export interface TacticalDocumentJson {
     text: string;
   }>;
   animationSteps: Array<unknown>;
+  /**
+   * Daftar Langkah (frame keyframe) tactical workspace — maksimal 10.
+   * Dokumen lama tidak punya field ini; dinormalisasi dari top-level
+   * players/opponents/bola saat dimuat. Field top-level `players`,
+   * `opponents`, dan `ball` selalu mirror dari langkah aktif terakhir
+   * yang disimpan (kompatibilitas mundur).
+   */
+  steps?: TacticalStep[];
 }
 
 export interface Scenario {

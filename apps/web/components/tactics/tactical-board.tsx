@@ -20,6 +20,8 @@ interface TacticalBoardProps {
   onRemoveOpponent?: (id: string) => void;
   onMoveBall?: (x: number, y: number) => void;
   onReturnPiece?: (index: number) => void;
+  /** Saat true, perpindahan posisi bidak/bola lompat instan tanpa animasi CSS (Reset / ganti skenario). */
+  instant?: boolean;
   children?: React.ReactNode;
 }
 
@@ -48,6 +50,7 @@ export function TacticalBoard({
   onRemoveOpponent,
   onMoveBall,
   onReturnPiece,
+  instant = false,
   children,
 }: TacticalBoardProps) {
   const [draggingIndex, setDraggingIndex] = React.useState<number | null>(null);
@@ -231,7 +234,12 @@ export function TacticalBoard({
               key={Number.isFinite(playerId) ? playerId : `piece-${idx}`}
               data-piece-index={idx}
               style={{ left: `${piece.position.x}%`, top: `${piece.position.y}%` }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-grab active:cursor-grabbing touch-none group"
+              className={cn(
+                "absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-grab active:cursor-grabbing touch-none group",
+                instant || isDragging
+                  ? "transition-none"
+                  : "transition-[left,top] duration-900 ease-in-out"
+              )}
               onPointerDown={(e) => handlePiecePointerDown(idx, e)}
             >
               <div
@@ -275,7 +283,12 @@ export function TacticalBoard({
               key={opponent.id}
               data-opponent-id={opponent.id}
               style={{ left: `${opponent.position.x}%`, top: `${opponent.position.y}%` }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-grab active:cursor-grabbing touch-none group"
+              className={cn(
+                "absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto cursor-grab active:cursor-grabbing touch-none group",
+                instant || isDragging
+                  ? "transition-none"
+                  : "transition-[left,top] duration-900 ease-in-out"
+              )}
               onPointerDown={(e) => handleOpponentPointerDown(opponent.id, e)}
             >
               <div
@@ -302,7 +315,12 @@ export function TacticalBoard({
           style={{ left: `${ball.position.x}%`, top: `${ball.position.y}%` }}
           onPointerDown={handleBallPointerDown}
           onDragStart={(e) => e.preventDefault()}
-          className="pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2 h-6 w-6 cursor-grab touch-none select-none overflow-hidden rounded-full shadow-lg ring-2 ring-black active:cursor-grabbing"
+          className={cn(
+            "pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2 h-6 w-6 cursor-grab touch-none select-none overflow-hidden rounded-full shadow-lg ring-2 ring-black active:cursor-grabbing",
+            instant || draggingBall
+              ? "transition-none"
+              : "transition-[left,top] duration-900 ease-in-out"
+          )}
         >
           <Image
             src="/ball.jpg"
