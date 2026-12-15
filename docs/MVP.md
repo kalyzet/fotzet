@@ -2,6 +2,18 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.10] — 2026-12-14
+
+### Added
+- **Rename skenario inline** — tab skenario aktif kini menampilkan ikon **Pencil** di samping kiri tombol ×:
+  - Klik pensil → nama berubah jadi input inline (`autoFocus` + select-all, `maxLength` 50, latar `background` agar kontras di tab aktif).
+  - **Enter** atau klik di luar (blur) = simpan via `PUT /tactical_scenarios/{id}` (`updateScenario`), **Esc** = batal; nama kosong/tanpa perubahan = disimpan apa adanya (tanpa request).
+  - Sukses/gagal ditandai toast; nama baru langsung ter-update di tab, header lapangan, dan section "Pengaturan Skenario".
+  - Ikon pensil tampil pada tab **aktif** (termasuk saat hanya ada 1 skenario — rename tetap bisa, hanya × yang tetap disembunyikan); saat mode edit, pensil & × disembunyikan.
+
+### Fixed
+- Klik tab skenario yang **sudah aktif** tidak lagi memicu dialog "perubahan belum disimpan" / reload dokumen (guard `scenario.id === activeScenarioId` early-return) — sekaligus mencegah konfirmasi muncul saat klik area tab saat sedang rename.
+
 ## [1.4.9] — 2026-12-14
 
 ### Added

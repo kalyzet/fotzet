@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { use, useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Plus, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X } from "lucide-react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, Plus, Pencil, Save, Trash2, Shield, Move, Check, AlertCircle, Play, Pause, RotateCcw, Maximize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +27,11 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
   const [isDirty, setIsDirty] = useState(false);
   const [loading, setLoading] = useState(true);
   const [newScenarioName, setNewScenarioName] = useState("");
+
+  // Rename skenario (inline input di dalam tab)
+  const [editingScenarioId, setEditingScenarioId] = useState<number | null>(null);
+  const [editingScenarioName, setEditingScenarioName] = useState("");
+  const editingScenarioIdRef = useRef<number | null>(null);
 
   // Phase 7 Animation & Presentation states
   const [isPlaying, setIsPlaying] = useState(false);
@@ -75,6 +80,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
   }, [isPlaying]);
 
   const handleSelectScenario = async (scenario: Scenario) => {
+    if (scenario.id === activeScenarioId) return;
     if (isDirty) {
       const proceed = await confirm(
         "Anda memiliki perubahan yang belum disimpan. Pindah skenario tanpa menyimpan?",
@@ -131,6 +137,39 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     } catch {
       toast.error("Gagal menghapus skenario");
     }
+  };
+
+  const startRenameScenario = (e: React.MouseEvent, scenario: Scenario) => {
+    e.stopPropagation();
+    editingScenarioIdRef.current = scenario.id;
+    setEditingScenarioId(scenario.id);
+    setEditingScenarioName(scenario.name);
+  };
+
+  const commitRenameScenario = async () => {
+    const id = editingScenarioIdRef.current;
+    if (id === null) return;
+    editingScenarioIdRef.current = null;
+    setEditingScenarioId(null);
+
+    const name = editingScenarioName.trim();
+    const original = tactic?.scenarios.find((s) => s.id === id)?.name ?? "";
+    if (!name || name === original) return;
+
+    try {
+      await updateScenario(id, { name });
+      setTactic((t) =>
+        t ? { ...t, scenarios: t.scenarios.map((s) => (s.id === id ? { ...s, name } : s)) } : t
+      );
+      toast.success("Nama skenario diperbarui");
+    } catch {
+      toast.error("Gagal mengubah nama skenario");
+    }
+  };
+
+  const cancelRenameScenario = () => {
+    editingScenarioIdRef.current = null;
+    setEditingScenarioId(null);
   };
 
   const handleSave = async () => {
@@ -395,30 +434,69 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
           <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-4">
             <h2 className="font-semibold text-section">Skenario</h2>
             <div className="flex flex-wrap gap-2">
-              {tactic.scenarios.map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => handleSelectScenario(s)}
-                  className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
-                    s.id === activeScenarioId
-                      ? "bg-primary text-primary-foreground shadow"
-                      : "bg-card text-foreground ring-1 ring-foreground/10 hover:bg-surface-hover"
-                  }`}
-                >
-                  <span>{s.name}</span>
-                  {tactic.scenarios.length > 1 && s.id === activeScenarioId && (
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteScenario(s.id);
-                      }}
-                      className="ml-1 text-xs hover:text-destructive"
-                    >
-                      ×
-                    </span>
-                  )}
-                </button>
-              ))}
+              {tactic.scenarios.map((s) => {
+                const isActive = s.id === activeScenarioId;
+                const isEditing = editingScenarioId === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => handleSelectScenario(s)}
+                    className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow"
+                        : "bg-card text-foreground ring-1 ring-foreground/10 hover:bg-surface-hover"
+                    }`}
+                  >
+                    {isEditing ? (
+                      <input
+                        value={editingScenarioName}
+                        onChange={(e) => setEditingScenarioName(e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            void commitRenameScenario();
+                          } else if (e.key === "Escape") {
+                            e.stopPropagation();
+                            cancelRenameScenario();
+                          }
+                        }}
+                        onBlur={() => void commitRenameScenario()}
+                        onFocus={(e) => e.target.select()}
+                        autoFocus
+                        maxLength={50}
+                        aria-label="Nama skenario"
+                        className="w-36 rounded-md bg-background px-2 py-0.5 text-sm font-medium text-foreground outline-none ring-1 ring-foreground/20"
+                      />
+                    ) : (
+                      <span>{s.name}</span>
+                    )}
+                    {isActive && !isEditing && (
+                      <>
+                        <span
+                          onClick={(e) => startRenameScenario(e, s)}
+                          title="Rename skenario"
+                          className="ml-1 inline-flex cursor-pointer items-center hover:opacity-70"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden />
+                        </span>
+                        {tactic.scenarios.length > 1 && (
+                          <span
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteScenario(s.id);
+                            }}
+                            className="ml-1 text-xs hover:text-destructive"
+                          >
+                            ×
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </button>
+                );
+              })}
             </div>
             <form onSubmit={handleAddScenario} className="flex items-center gap-2">
               <Input
