@@ -2,6 +2,16 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.16] — 2026-12-16
+
+### Fixed
+- **Duplikasi posisi antara Primary dan Sub Position di form pemain** — sebelumnya: memilih posisi sebagai Sub lebih dulu lalu memilihnya juga sebagai Primary menyisakan posisi itu di **kedua field** (chip di daftar Sub disembunyikan oleh filter, tapi nilainya tetap tersimpan → ikut tampil di sheet detail):
+  - **Chip posisi utama di daftar Sub kini tampil dinonaktifkan** (abu redup, `disabled`, tooltip "Sudah menjadi posisi utama") alih-alih disembunyikan — semua 12 posisi selalu tampil.
+  - **Auto-bersih saat memilih Primary** — `onValueChange` Select Primary otomatis melepas posisi baru dari `secondary_positions`, sehingga data tidak pernah dobel.
+  - **Bersih saat load mode Edit** — data lama yang sudah dobel difilter begitu form dibuka (tersimpan bersih saat disimpan ulang).
+  - **Sheet detail pemain** — daftar Sub Position memfilter posisi yang sama dengan Primary (menangani data lama yang sudah tersimpan dobel).
+  - Chip Sub yang sudah terpilih (biru) tetap bisa diklik untuk batal-pilih (toggle off).
+
 ## [1.4.15] — 2026-12-16
 
 ### Changed

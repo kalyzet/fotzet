@@ -74,7 +74,10 @@ export function PlayerDetailSheet({
   };
 
   const age = resolveAge(player);
-  const secondaryPositions = parseSecondaryPositions(player.secondary_positions);
+  // Buang posisi yang sama dengan primary — data lama bisa menyimpan duplikat.
+  const secondaryPositions = parseSecondaryPositions(player.secondary_positions).filter(
+    (pos) => pos !== player.primary_position
+  );
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

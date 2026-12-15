@@ -149,7 +149,9 @@ export function PlayerFormDialog({
           weight_kg: player.weight_kg || undefined,
           preferred_foot:
             PREFERRED_FOOT.find((foot) => foot.value === player.preferred_foot)?.value,
-          secondary_positions: parseSecondaryPositions(player.secondary_positions),
+          secondary_positions: parseSecondaryPositions(player.secondary_positions).filter(
+            (p) => p !== player.primary_position
+          ),
         },
         { keepDefaultValues: true }
       );
@@ -309,7 +311,18 @@ export function PlayerFormDialog({
             </Label>
             <Select
               value={selectedPosition || ''}
-              onValueChange={(value) => setValue('primary_position', value || '')}
+              onValueChange={(value) => {
+                const nextPrimary = value || '';
+                setValue('primary_position', nextPrimary);
+                // Posisi yang dipilih jadi Primary otomatis dilepas dari Sub
+                // agar tidak tersimpan di dua field sekaligus.
+                if (nextPrimary) {
+                  setValue(
+                    'secondary_positions',
+                    secondaryPositions.filter((p) => p !== nextPrimary)
+                  );
+                }
+              }}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select position" />
@@ -331,17 +344,22 @@ export function PlayerFormDialog({
           <div className="space-y-2">
             <Label>Sub / Secondary Positions (Maksimal 5)</Label>
             <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-3">
-              {POSITIONS.filter((pos) => pos.value !== selectedPosition).map((pos) => {
+              {POSITIONS.map((pos) => {
                 const isSelected = secondaryPositions.includes(pos.value);
+                const isPrimary = pos.value === selectedPosition;
                 return (
                   <button
                     key={pos.value}
                     type="button"
+                    disabled={isPrimary}
+                    title={isPrimary ? 'Sudah menjadi posisi utama' : undefined}
                     onClick={() => toggleSecondaryPosition(pos.value)}
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-                      isSelected
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-card text-muted-foreground hover:text-foreground hover:bg-surface-hover ring-1 ring-border'
+                      isPrimary
+                        ? 'cursor-not-allowed bg-card text-muted-foreground opacity-50 ring-1 ring-border'
+                        : isSelected
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-card text-muted-foreground hover:text-foreground hover:bg-surface-hover ring-1 ring-border'
                     }`}
                   >
                     {pos.value}
