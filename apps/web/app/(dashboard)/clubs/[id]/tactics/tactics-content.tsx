@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchClub, type Club } from "@/lib/clubs";
 import { fetchTactics, createTactic, deleteTactic, duplicateTactic, type Tactic } from "@/lib/tactics";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
 
 type Status =
@@ -25,6 +26,8 @@ export function TacticsContent({ id }: { id: string }) {
   const [newTacticName, setNewTacticName] = useState("");
   const [newTacticCategory, setNewTacticCategory] = useState("Attacking");
   const [newTacticDesc, setNewTacticDesc] = useState("");
+
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const load = useCallback(() => {
     Promise.all([fetchClub(id), fetchTactics(id)])
@@ -56,7 +59,12 @@ export function TacticsContent({ id }: { id: string }) {
   };
 
   const handleDelete = async (tacticId: number, name: string) => {
-    if (!confirm(`Hapus tactic "${name}"?`)) return;
+    const proceed = await confirm("Tindakan ini tidak dapat dibatalkan.", {
+      title: `Hapus taktik "${name}"?`,
+      confirmLabel: "Hapus",
+      destructive: true,
+    });
+    if (!proceed) return;
     try {
       await deleteTactic(tacticId);
       toast.success("Tactic berhasil dihapus");
@@ -232,10 +240,12 @@ export function TacticsContent({ id }: { id: string }) {
                   </Button>
                 </div>
               </div>
-            </div>
-          ))}
+          </div>
+        ))}
         </div>
       )}
+
+      {confirmDialog}
     </>
   );
 }

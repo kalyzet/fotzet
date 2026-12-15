@@ -2,6 +2,14 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.8] — 2026-12-14
+
+### Changed
+- **Konfirmasi di halaman `/tactics` tidak lagi memakai dialog bawaan browser** ("localhost:3000 menyatakan…") — diganti AlertDialog terpusat (Base UI, muncul di tengah layar) yang konsisten dengan halaman lain:
+  - `/tactics` — hapus taktik (`Hapus taktik "…"?` + deskripsi, tombol **Hapus** merah/`destructive`, Batal).
+  - Workspace taktik — pindah skenario saat ada perubahan belum disimpan (tombol **Pindah tanpa simpan**) dan hapus skenario (tombol **Hapus** merah).
+- Komponen baru `components/ui/confirm-dialog.tsx` — hook `useConfirm()` pengganti `window.confirm()`: `await confirm(pesan, { title, confirmLabel, destructive })` → `Promise<boolean>`, dirender sekali via `{dialog}` di tree (tanpa perlu provider di layout).
+
 ## [1.4.7] — 2026-12-14
 
 ### Added

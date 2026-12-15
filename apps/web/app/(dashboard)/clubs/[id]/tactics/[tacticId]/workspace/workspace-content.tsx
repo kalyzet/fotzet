@@ -15,6 +15,7 @@ import { getClubPlayers } from "@/lib/api/players";
 import type { Player } from "@/lib/types/player";
 import { SquadListPanel } from "@/components/formations/squad-list-panel";
 import { TacticalBoard } from "@/components/tactics/tactical-board";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
 
 export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticId: string }) {
@@ -34,6 +35,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
 
   // Drag state antara panel squad dan tactical board
   const [activeDragPlayerId, setActiveDragPlayerId] = useState<number | null>(null);
+
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const loadData = useCallback(() => {
     Promise.all([fetchClub(id), getClubPlayers(Number(id)), fetchTactic(tacticId)])
@@ -72,8 +75,12 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
   }, [isPlaying]);
 
   const handleSelectScenario = async (scenario: Scenario) => {
-    if (isDirty && !confirm("Anda memiliki perubahan yang belum disimpan. Pindah skenario tanpa menyimpan?")) {
-      return;
+    if (isDirty) {
+      const proceed = await confirm(
+        "Anda memiliki perubahan yang belum disimpan. Pindah skenario tanpa menyimpan?",
+        { title: "Perubahan belum disimpan", confirmLabel: "Pindah tanpa simpan" }
+      );
+      if (!proceed) return;
     }
     setActiveScenarioId(scenario.id);
     setIsPlaying(false);
@@ -107,7 +114,12 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
       toast.error("Taktik harus memiliki minimal 1 skenario");
       return;
     }
-    if (!confirm("Hapus skenario ini?")) return;
+    const proceed = await confirm("Tindakan ini tidak dapat dibatalkan.", {
+      title: "Hapus skenario ini?",
+      confirmLabel: "Hapus",
+      destructive: true,
+    });
+    if (!proceed) return;
     try {
       await deleteScenario(scenarioId);
       toast.success("Skenario dihapus");
@@ -530,6 +542,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
           </div>
         </div>
       </div>
+
+      {confirmDialog}
     </div>
   );
 }
