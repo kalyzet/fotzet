@@ -1,9 +1,10 @@
 use laravel::auth::{Auth, Authenticated};
-use laravel::hash::Password;
+use laravel::hash::{self, Password};
 use laravel::http::NoContent;
+use laravel::model::update;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
-use laravel::validation::ValidRequest;
+use laravel::validation::{ValidRequest, invalid};
 
 use crate::models::User;
 
@@ -25,19 +26,29 @@ pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     rate_limit::check(&key, limit).await??;
 
-    let user = match auth
-        .attempt(&login.email, &login.password)
-        .remember(login.remember)
-        .await
-    {
-        Ok(user) => user,
-        Err(error) => {
-            rate_limit::hit(&key, limit).await?;
-            return Err(error);
-        }
+    let Some(mut user) = User::query()
+        .filter(User::email.eq(&login.email))
+        .first()
+        .await?
+    else {
+        rate_limit::hit(&key, limit).await?;
+        hash::make(&login.password).await?;
+        invalid!(email => "Email tidak terdaftar.");
     };
 
+    if !hash::check(&login.password, &user.password).await {
+        rate_limit::hit(&key, limit).await?;
+        invalid!(password => "Password salah.");
+    }
+
+    if hash::needs_rehash(&user.password) {
+        let password = hash::make(&login.password).await?;
+        update!(user { password }).await?;
+    }
+
     rate_limit::clear(&key).await?;
+
+    auth.login(&user).remember(login.remember).await?;
 
     Ok(Json(user))
 }

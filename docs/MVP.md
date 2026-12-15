@@ -2,6 +2,16 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.17] — 2026-12-16
+
+### Changed
+- **Pesan error login kini spesifik per field** — sebelumnya `POST /auth/login` selalu mengembalikan pesan generik "These credentials do not match our records." untuk semua kegagalan, sehingga pengguna tidak tahu apakah email-nya salah ketik atau password-nya:
+  - **Email tak terdaftar** → 422 dengan `errors.email: ["Email tidak terdaftar."].
+  - **Password salah** → 422 dengan `errors.password: ["Password salah."].
+  - Handler login di `apps/api` kini mencari user manual (`User::query` + `hash::check`) alih-alih memakai `auth.attempt`; jalur rate-limit 5/menit per email+IP tetap, termasuk `hit` di kedua cabang gagal, plus pembuatan hash dummy pada email tak dikenal agar waktu respons tidak membocorkan email mana yang terdaftar.
+  - Auto-rehash bcrypt saat `BCRYPT_ROUNDS` berubah tetap dipertahankan (`hash::needs_rehash` + `update!`).
+  - Frontend tidak diubah — `ApiError.fieldError()` yang ada sudah merender pesan merah di bawah input yang sesuai.
+
 ## [1.4.16] — 2026-12-16
 
 ### Fixed

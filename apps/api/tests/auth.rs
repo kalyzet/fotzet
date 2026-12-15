@@ -43,6 +43,21 @@ async fn login_rejects_wrong_credentials(app: Application) -> laravel::Result<()
         .json(json!({ "email": "taylor@laravel.com", "password": "wrong" }))
         .await
         .assert_unprocessable()
+        .assert_invalid_messages(&[("password", "Password salah.")])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn login_rejects_unknown_email(app: Application) -> laravel::Result<()> {
+    let _user = seed_user().await?;
+
+    app.post("/api/v1/auth/login")
+        .json(json!({ "email": "nobody@example.com", "password": "password" }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid_messages(&[("email", "Email tidak terdaftar.")])
         .assert_guest();
 
     Ok(())
