@@ -2,6 +2,7 @@
 name = "tactical-engine"
 version = "0.1.0"
 edition = "2021"
+license = "PolyForm-Noncommercial-1.0.0"
 description = "Fotzet tactical processing engine — spatial analysis & tactical interpretation"
 
 [dependencies]

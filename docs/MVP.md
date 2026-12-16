@@ -2,6 +2,14 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.18] — 2026-12-16
+
+### Changed
+- **Lisensi proyek: PolyForm Noncommercial License 1.0.0**:
+  - File `LICENSE` baru di root berisi teks lisensi lengkap + `Required Notice: Copyright Muhammad Haikal (https://github.com/kalyzet/fotzet)`.
+  - Field `license` (`PolyForm-Noncommercial-1.0.0`) ditambahkan ke `apps/web/package.json`, `apps/api/Cargo.toml`, dan `services/tactical-engine/Cargo.toml`.
+  - README mendapat bagian **Lisensi**: penggunaan pribadi/nonkomersial bebas; penggunaan komersial butuh lisensi dari pihak hak cipta.
+
 ## [1.4.17] — 2026-12-16
 
 ### Changed
