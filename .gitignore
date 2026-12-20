@@ -44,3 +44,20 @@ coverage/
 
 # Archive (bukan bagian produk)
 archive/
+
+# Database dumps & backups
+*.sql
+*.dump
+*.backup
+!**/migrations/*.sql
+
+# Sensitive data
+*.pem
+*.key
+*.cert
+*.p12
+
+# Cache
+.cache/
+.turbo/
+.parcel-cache/

@@ -12,8 +12,6 @@
   [![Laravel Rust](https://img.shields.io/badge/Laravel_Rust-0.3-red?logo=rust)](https://github.com/laravel/rust)
   [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql)](https://www.postgresql.org/)
   
-  [Dokumentasi](#dokumentasi) • [Fitur](#fitur-utama) • [Instalasi](#instalasi--development) • [Arsitektur](#arsitektur-sistem) • [Lisensi](#lisensi)
-  
 </div>
 
 ## 🎯 Tentang Fotzet

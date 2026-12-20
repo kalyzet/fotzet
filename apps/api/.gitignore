@@ -17,5 +17,16 @@
 /public/hot
 /storage/framework/sessions/
 /storage/backups/*.sql
+/storage/logs/
 /target
 Thumbs.db
+
+# Database dumps
+*.sql
+*.dump
+!database/migrations/*.sql
+!database/schema/*.sql
+
+# Testing
+phpunit.result.cache
+.phpunit.cache/
