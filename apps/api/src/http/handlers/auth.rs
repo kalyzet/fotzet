@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
+use crate::i18n::{Locale, t};
 use crate::models::User;
 
 #[laravel::input]
@@ -21,6 +22,7 @@ pub struct Login {
 }
 
 pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Json<User>> {
+    let locale = Locale::from_request(login.request());
     let limit = Limit::per_minute(5);
     let key = format!("login:{}|{}", login.email, login.request().ip());
 
@@ -33,12 +35,12 @@ pub async fn login(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     else {
         rate_limit::hit(&key, limit).await?;
         hash::make(&login.password).await?;
-        invalid!(email => "Email tidak terdaftar.");
+        invalid!(email => t("auth.email_not_registered", locale));
     };
 
     if !hash::check(&login.password, &user.password).await {
         rate_limit::hit(&key, limit).await?;
-        invalid!(password => "Password salah.");
+        invalid!(password => t("auth.password_incorrect", locale));
     }
 
     if hash::needs_rehash(&user.password) {

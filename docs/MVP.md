@@ -2,6 +2,23 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.19] — 2026-12-16
+
+### Added
+- **Fitur ganti bahasa (Bahasa Indonesia / English)** — pilihan bahasa per akun, default Bahasa Indonesia, tanpa reload:
+  - **Penyimpanan & API**: kolom baru `users.locale` (`VARCHAR(5) DEFAULT 'id'`, migrasi `0001_01_01_000016_add_locale_to_users_table`) + field `User.locale` (factory default `id`); endpoint baru `PUT /api/v1/auth/locale` (wajib login, validasi `one_of("id", "en")`, mengembalikan `User`).
+  - **Frontend (`apps/web/lib/i18n/`)**: `LanguageProvider` dengan urutan prioritas akun (`me.locale`) → `localStorage fotzet.locale` → `id`; kamus `id`/`en` bertipe `MessageKey = keyof typeof id` (key hilang mengembalikan key-nya); `dateTag()` → `locale` `id-ID`/`en-GB`; `apiFetch` otomatis mengirim `Accept-Language` + `getCurrentLocale()`; skema Zod berupa fungsi per locale; seluruh teks UI disapu ke kamus (termasuk konfirmasi, sheet, workspace, database browser, sidebar `aria-label`, tombol lihat/sembunyikan password); radio **Bahasa Indonesia / English** di halaman Pengaturan — bahasa baru aktif setelah tombol Simpan dan bertahan setelah reload.
+  - **Cakupan & keputusan**: label navigasi (Dashboard, Clubs, Players, Global/Club Workspace) tetap Inggris di kedua bahasa; nama data buatan user (klub/pemain/formasi) tidak diterjemahkan; metadata `<head>` Next.js tetap statis (server); komentar kode tetap Bahasa Indonesia.
+- **Teks backend terlokalisasi** (mengikuti header `Accept-Language`, default `id`):
+  - Modul baru `apps/api/src/i18n.rs`: `enum Locale { Id, En }` + `from_accept_language()`/`from_request()`, `t()`/`tf()` dengan kamus pesan (`invalid!`, rule validasi, 429/403, label field per path — termasuk path bersarang seperti `entries.0.jersey_number`), serta `classify()` yang mengenali ±16 pola pesan validasi Inggris (mengekstrak `min`/`max`) tanpa dependensi regex, dan `localize_invalid()` yang merangkum pesan ` (and N more errors)` terlokalisasi.
+  - **15 pesan `invalid!`** kini memakai `t(...)` — handler berubah dari `Valid<T>` menjadi `ValidRequest<T>` agar bisa membaca locale dari request: login (email tidak terdaftar / password salah), restore backup (nama file tidak cocok), tambah/ubah skuad (pemain tidak ditemukan, nomor punggung ganda, entri ganda/non-anggota, peringkat kapten ganda), transfer (Free Agent ganda, klub sama/sama tujuan, nomor punggung tujuan).
+  - **Render hook `with_errors` di `src/app.rs`**: renderer `InvalidInput` merender ulang body 422 terlokalisasi (kunci field + `message` ringkasan; pesan yang tidak cocok pola Inggris — mis. `invalid!` yang sudah terlokalisasi — dilewat apa adanya); renderer `TooManyAttempts` → body 429 terlokalisasi berisi detik tunggu; renderer `TokenMismatch` → 403 CSRF terlokalisasi. Renderer hanya mengambil alih ketika `expects_json()`, perilaku browser/redirect bawaan tidak berubah.
+
+### Verification
+- `cargo test --jobs 1` lolos seluruhnya: 4 unit test `i18n` (accept-language, klasifikasi pola, label path, ringkasan 422) + test fitur baru (pesan login & 422 validasi `Accept-Language: id` vs `en`, penolakan locale `fr` terlokalisasi) + seluruh suite lama tetap hijau (default `id` mempertahankan pesan lama).
+- Smoke live via curl: `403 {"message":"Token CSRF tidak cocok."}`, `422 email wajib diisi.` / `The email field is required.`, login `Password salah.` / `Password is incorrect.` / `Email is not registered.`, dan `429 Terlalu banyak percobaan. Coba lagi dalam 6 detik.`
+- Fase frontend terbukti lewat skenario browser: sesi baru → Pengaturan full English (radio English, `15 Des 2026` diganti `15 Dec 2026`), restore → full Indonesia; `npm run build` + ESLint baseline 0.
+
 ## [1.4.18] — 2026-12-16
 
 ### Changed

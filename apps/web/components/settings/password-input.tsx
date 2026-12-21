@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/language-context";
 
 interface PasswordInputProps {
   id: string;
@@ -23,6 +24,7 @@ export function PasswordInput({
   ...ariaProps
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
+  const t = useT();
 
   return (
     <div className="relative">
@@ -39,7 +41,7 @@ export function PasswordInput({
       <button
         type="button"
         tabIndex={-1}
-        aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
+        aria-label={visible ? t("password.hide") : t("password.show")}
         className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:text-foreground transition-colors"
         onClick={() => setVisible((v) => !v)}
       >

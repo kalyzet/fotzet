@@ -496,6 +496,7 @@ Menyimpan akun pengguna.
 | name       | VARCHAR   | Nama pengguna    |
 | email      | VARCHAR   | Email            |
 | password   | VARCHAR   | Password hash    |
+| locale     | VARCHAR   | Bahasa UI akun (`id` default / `en`), dibaca dari header `Accept-Language` |
 | created_at | TIMESTAMP | Waktu dibuat     |
 | updated_at | TIMESTAMP | Waktu diperbarui |
 
@@ -1006,7 +1007,10 @@ Response harus konsisten dan menggunakan HTTP status code yang sesuai.
 POST   /api/v1/auth/login
 POST   /api/v1/auth/logout
 GET    /api/v1/auth/me
+PUT    /api/v1/auth/locale
 ```
+
+Lokalisasi pesan backend mengikuti header `Accept-Language` (`id` default / `en`): modul `src/i18n.rs` menerjemahkan pesan validasi, `invalid!`, 429 rate-limit, dan 403 CSRF; frontend mengirim header tersebut otomatis dari pilihan bahasa akun.
 
 ### Clubs
 

@@ -2,8 +2,9 @@ use laravel::auth::Authenticated;
 use laravel::http::Created;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::{Valid, invalid};
+use laravel::validation::{ValidRequest, invalid};
 
+use crate::i18n::{Locale, t, tf};
 use crate::models::{Club, ClubPlayer, Player, PlayerPolicy, PlayerTransfer, User};
 
 #[laravel::input]
@@ -20,8 +21,9 @@ pub struct TransferPlayer {
 pub async fn transfer(
     Authenticated(user): Authenticated<User>,
     player: Player,
-    Valid(input): Valid<TransferPlayer>,
+    input: ValidRequest<TransferPlayer>,
 ) -> laravel::Result<Created<PlayerTransfer>> {
+    let locale = Locale::from_request(input.request());
     user.authorize(PlayerPolicy::view, &player).await?;
 
     // Klub asal diturunkan dari keanggotaan aktif pemain — klien tidak
@@ -33,13 +35,13 @@ pub async fn transfer(
     let from_club_id = current_membership.as_ref().map(|m| m.club_id);
 
     if from_club_id.is_none() && input.to_club_id.is_none() {
-        invalid!(to_club_id => "Klub asal dan tujuan tidak boleh sama-sama Free Agent");
+        invalid!(to_club_id => t("transfers.both_free_agent", locale));
     }
 
     if let (Some(from_id), Some(to_id)) = (from_club_id, input.to_club_id)
         && from_id == to_id
     {
-        invalid!(to_club_id => "Klub asal dan tujuan tidak boleh sama");
+        invalid!(to_club_id => t("transfers.same_club", locale));
     }
 
     // Klub tujuan: validasi kepemilikan + cek nomor punggung (bila memilih klub).
@@ -50,7 +52,7 @@ pub async fn transfer(
             .await?;
 
         let Some(to_club) = to_club else {
-            invalid!(to_club_id => "Klub tujuan tidak ditemukan");
+            invalid!(to_club_id => t("transfers.destination_not_found", locale));
         };
 
         if to_club.user_id != user.id {
@@ -68,9 +70,10 @@ pub async fn transfer(
                 .await?;
 
             if duplicate.is_some() {
-                invalid!(jersey_number => format!(
-                    "Nomor punggung {} sudah digunakan di klub tujuan",
-                    number
+                invalid!(jersey_number => tf(
+                    "transfers.jersey_taken",
+                    locale,
+                    &[("number", &number.to_string())]
                 ));
             }
         }

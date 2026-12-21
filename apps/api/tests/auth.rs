@@ -65,6 +65,48 @@ async fn login_rejects_unknown_email(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
+async fn login_messages_follow_accept_language(app: Application) -> laravel::Result<()> {
+    let _user = seed_user().await?;
+
+    app.post("/api/v1/auth/login")
+        .header("accept-language", "en")
+        .json(json!({ "email": "missing@example.com", "password": "password" }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("message", "Email is not registered.")
+        .assert_invalid_messages(&[("email", "Email is not registered.")]);
+
+    app.post("/api/v1/auth/login")
+        .header("accept-language", "id")
+        .json(json!({ "email": "missing@example.com", "password": "password" }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("message", "Email tidak terdaftar.")
+        .assert_invalid_messages(&[("email", "Email tidak terdaftar.")]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn validation_messages_follow_accept_language(app: Application) {
+    app.post("/api/v1/auth/login")
+        .header("accept-language", "en")
+        .json(json!({ "password": "password" }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("message", "The email field is required.")
+        .assert_invalid_messages(&[("email", "The email field is required.")]);
+
+    app.post("/api/v1/auth/login")
+        .header("accept-language", "id")
+        .json(json!({ "password": "password" }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("message", "email wajib diisi.")
+        .assert_invalid_messages(&[("email", "email wajib diisi.")]);
+}
+
+#[laravel::test]
 async fn the_profile_requires_authentication(app: Application) {
     app.get("/api/v1/auth/me").await.assert_unauthorized();
 }

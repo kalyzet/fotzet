@@ -2,8 +2,9 @@ use laravel::auth::Authenticated;
 use laravel::http::{Created, NoContent};
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::{Valid, invalid};
+use laravel::validation::{ValidRequest, invalid};
 
+use crate::i18n::{Locale, t, tf};
 use crate::models::{Club, ClubPlayer, ClubPolicy, Player, PlayerPolicy, User};
 
 #[laravel::input]
@@ -53,15 +54,16 @@ pub async fn index(Authenticated(user): Authenticated<User>, club: Club) -> lara
 pub async fn store(
     Authenticated(user): Authenticated<User>,
     club: Club,
-    Valid(input): Valid<AddPlayerToSquad>,
+    input: ValidRequest<AddPlayerToSquad>,
 ) -> laravel::Result<Created<ClubPlayer>> {
+    let locale = Locale::from_request(input.request());
     user.authorize(ClubPolicy::update, &club).await?;
 
     // Validate player exists and user owns it
     let player = Player::query().filter(Player::id.eq(input.player_id)).first().await?;
 
     let Some(player) = player else {
-        invalid!(player_id => "Pemain tidak ditemukan");
+        invalid!(player_id => t("squads.player_not_found", locale));
     };
 
     user.authorize(PlayerPolicy::view, &player).await?;
@@ -73,7 +75,7 @@ pub async fn store(
         .await?;
 
     if existing.is_some() {
-        invalid!(player_id => "Pemain sudah terdaftar di klub lain");
+        invalid!(player_id => t("squads.player_registered_elsewhere", locale));
     }
 
     // Check jersey number uniqueness if provided
@@ -88,7 +90,7 @@ pub async fn store(
             .await?;
 
         if duplicate.is_some() {
-            invalid!(jersey_number => format!("Nomor punggung {} sudah digunakan", number));
+            invalid!(jersey_number => tf("squads.jersey_taken", locale, &[("number", &number.to_string())]));
         }
     }
 
@@ -108,8 +110,9 @@ pub async fn update_jersey(
     Authenticated(user): Authenticated<User>,
     club: Club,
     Params(player_id): Params<u64>,
-    Valid(input): Valid<UpdateSquadPlayer>,
+    input: ValidRequest<UpdateSquadPlayer>,
 ) -> laravel::Result<Json<ClubPlayer>> {
+    let locale = Locale::from_request(input.request());
     user.authorize(ClubPolicy::update, &club).await?;
 
     let club_player = ClubPlayer::query()
@@ -136,7 +139,7 @@ pub async fn update_jersey(
             .await?;
 
         if duplicate.is_some() {
-            invalid!(jersey_number => format!("Nomor punggung {} sudah digunakan", number));
+            invalid!(jersey_number => tf("squads.jersey_taken", locale, &[("number", &number.to_string())]));
         }
     }
 
@@ -177,8 +180,9 @@ pub async fn destroy(
 pub async fn update_squad(
     Authenticated(user): Authenticated<User>,
     club: Club,
-    Valid(input): Valid<UpdateSquad>,
+    input: ValidRequest<UpdateSquad>,
 ) -> laravel::Result<Json<Vec<ClubPlayer>>> {
+    let locale = Locale::from_request(input.request());
     user.authorize(ClubPolicy::update, &club).await?;
 
     let squad = ClubPlayer::query()
@@ -189,14 +193,14 @@ pub async fn update_squad(
     let mut submitted = std::collections::HashMap::new();
     for entry in &input.entries {
         if submitted.insert(entry.player_id, entry).is_some() {
-            invalid!(entries => "Terdapat pemain ganda dalam daftar");
+            invalid!(entries => t("squads.duplicate_entries", locale));
         }
     }
 
     let members: std::collections::HashSet<u64> = squad.iter().map(|cp| cp.player_id).collect();
     for entry in &input.entries {
         if !members.contains(&entry.player_id) {
-            invalid!(entries => "Terdapat pemain yang bukan anggota skuad");
+            invalid!(entries => t("squads.non_member_entries", locale));
         }
     }
 
@@ -217,12 +221,16 @@ pub async fn update_squad(
         if let Some(number) = jersey
             && seen_jersey.insert(number, cp.player_id).is_some()
         {
-            invalid!(jersey_number => format!("Nomor punggung {} duplikat di skuad", number));
+            invalid!(jersey_number => tf("squads.jersey_duplicate", locale, &[("number", &number.to_string())]));
         }
         if let Some(order) = captain
             && seen_captain.insert(order, cp.player_id).is_some()
         {
-            invalid!(captain_order => format!("Peringkat kapten {} dipilih untuk lebih dari satu pemain", order));
+            invalid!(captain_order => tf(
+                "squads.captain_order_duplicate",
+                locale,
+                &[("order", &order.to_string())]
+            ));
         }
     }
 

@@ -190,9 +190,21 @@ async fn locale_update_rejects_unsupported_locale(app: Application) -> laravel::
 
     app.put("/api/v1/auth/locale")
         .with_cookies_from(&session)
+        .header("accept-language", "id")
         .json(json!({ "locale": "fr" }))
         .await
-        .assert_unprocessable();
+        .assert_unprocessable()
+        .assert_json_path("message", "Pilihan bahasa tidak valid.")
+        .assert_invalid_messages(&[("locale", "Pilihan bahasa tidak valid.")]);
+
+    app.put("/api/v1/auth/locale")
+        .with_cookies_from(&session)
+        .header("accept-language", "en")
+        .json(json!({ "locale": "fr" }))
+        .await
+        .assert_unprocessable()
+        .assert_json_path("message", "The selected language is invalid.")
+        .assert_invalid_messages(&[("locale", "The selected language is invalid.")]);
 
     Ok(())
 }

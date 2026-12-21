@@ -5,10 +5,12 @@ use laravel::config::database::Source;
 use laravel::db::DatabaseManager;
 use laravel::http::{Created, File, NoContent};
 use laravel::prelude::*;
-use laravel::validation::{Valid, invalid};
+use laravel::validation::{ValidRequest, invalid};
 use serde::Serialize;
 use serde_json::{Value, json};
 use tokio::process::Command;
+
+use crate::i18n::{Locale, t};
 
 #[derive(Serialize)]
 pub struct BackupEntry {
@@ -250,8 +252,9 @@ pub async fn destroy(Params(filename): Params<String>) -> laravel::Result<NoCont
 pub async fn restore(
     Params(filename): Params<String>,
     database: Inject<DatabaseManager>,
-    Valid(input): Valid<RestoreBackup>,
+    input: ValidRequest<RestoreBackup>,
 ) -> laravel::Result<Json<Value>> {
+    let locale = Locale::from_request(input.request());
     let path = resolve(&filename)?;
 
     if !path.is_file() {
@@ -259,7 +262,7 @@ pub async fn restore(
     }
 
     if input.confirm != filename {
-        invalid!(confirm => "Nama file tidak cocok");
+        invalid!(confirm => t("backup.confirm_mismatch", locale));
     }
 
     // Lapis pengaman 1: backup otomatis sebelum restore dijalankan.

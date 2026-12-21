@@ -574,4 +574,6 @@ export const id = {
   "settings.language.en": "English",
   "settings.language.saved": "Bahasa berhasil diubah.",
   "settings.language.saveFailed": "Gagal mengubah bahasa.",
+  "password.show": "Tampilkan password",
+  "password.hide": "Sembunyikan password",
 } as const;

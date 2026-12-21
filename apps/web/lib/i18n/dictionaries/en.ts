@@ -572,4 +572,6 @@ export const en: Record<keyof typeof id, string> = {
   "settings.language.en": "English",
   "settings.language.saved": "Language updated successfully.",
   "settings.language.saveFailed": "Failed to update language.",
+  "password.show": "Show password",
+  "password.hide": "Hide password",
 };
