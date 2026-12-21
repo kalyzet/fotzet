@@ -185,6 +185,36 @@
 
 ---
 
+### Fitur Setting Bahasa (Bahasa Indonesia / English)
+
+Terbagi dua fase yang dikerjakan berurutan: cakupan penuh (UI + pesan API), penyimpanan per-akun di kolom `users.locale`, label nav sidebar tetap Inggris di kedua bahasa, default Bahasa Indonesia.
+
+#### Fase 1.1 — Teks Frontend 
+
+- [ ] Fondasi i18n `lib/i18n/` — kamus `id.ts` (source of truth, ±450 key flat berdotted, dikelompokkan per domain) + `en.ts` bertipe `typeof id` (compile error bila ada key kurang), hook `t(key, vars?)` dengan interpolasi `{var}`
+- [ ] `LanguageProvider` — state locale, sinkron ke `localStorage` (`fotzet.locale`) + `document.documentElement.lang`; urutan hydrasi default `id` → localStorage (pre-auth) → `user.locale` dari `fetchMe` (akun menang); efek ikuti aturan React Compiler (render-adjustment sentinel)
+- [ ] `apiFetch` mengirim header `Accept-Language: <locale>` di setiap request
+- [ ] Penyimpanan per-akun (infra pendukung fase ini): migrasi `add_locale_to_users_table` (`VARCHAR(5) NOT NULL DEFAULT 'id'`), field `locale` pada model `User`, endpoint `PUT /api/v1/auth/locale` + route di grup auth
+- [ ] Section **Bahasa** di halaman `/settings` — di antara grid Profil/Ganti Password dan section Backup Data, container & pola sama: radio *Bahasa Indonesia* / *English* + tombol Simpan → `PUT` locale → toast sukses → UI berubah sesuai pilihan (hanya setelah Simpan)
+- [ ] Sweep terjemahan UI per domain (±47 file): shell/sidebar → settings → dashboard → clubs → players → formations → tactical workspace → database/backup → login → shared (empty-state, confirm-dialog, not-found) — label nav sidebar tetap Inggris di kedua bahasa
+- [ ] Pesan Zod per-bahasa (`lib/validations/*` menjadi fungsi per-locale), 65 toast, format tanggal (helper `formatDate` → `id-ID`/`en-GB`), deskripsi template formasi statis
+- [ ] Verifikasi Fase 1: `npm run build` + lint baseline 0 + uji ganti bahasa via UI (seluruh tampilan berubah, pilihan bertahan setelah reload)
+
+#### Fase 1.2 — Teks Backend 
+
+- [ ] Modul `src/i18n.rs` — `enum Locale { Id, En }` + `from_accept_language()`, `t(key, locale, params)`, kamus: pesan `invalid!`, template rule validasi (hanya rule yang dipakai app: `required`, `max_length`, `min_value`/`max_value`, `email`, `confirmed`, `current_password`, `password_*`, `image`, `max_kilobytes`, type-invalid, fallback), label field per path, 429/403
+- [ ] Lokalisasi 15 pesan `invalid!` → `t(...)` (handler `Valid<T>` → `ValidRequest<T>` agar punya akses request untuk membaca locale)
+- [ ] Render hook `with_errors` di `app.rs` — renderer `InvalidInput`: klasifikasi pesan validasi Inggris via regex (±15 pola, ekstrak `:min`/`:max`) → render ulang terlokalisasi + label field; pesan yang tidak cocok (sudah terlokalisasi `invalid!`) dilewat apa adanya; renderer `TooManyAttempts` → body 429 terlokalisasi
+- [ ] Tes backend baru: endpoint locale (wajib auth / nilai valid diterima / selain `id`-`en` ditolak / muncul di `/me`), pesan login `Accept-Language: id` vs `en`, 422 validasi terlokalisasi
+- [ ] Verifikasi Fase 2: `cargo test --jobs 1` + smoke curl dengan header `Accept-Language`
+
+#### Penutup
+
+- [ ] Changelog `docs/MVP.md` — entri `[1.4.19]` mencakup kedua fase
+- [ ] Catatan scope: metadata `<head>` Next.js tetap statis (server), data buatan user (nama klub/pemain/formasi) tidak diterjemahkan
+
+---
+
 ## Aturan Main
 
 1. Fase diurutkan; satu fase diselesaikan (termasuk verifikasi) sebelum lanjut.
