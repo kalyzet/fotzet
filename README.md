@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/icon.png" alt="Fotzet Logo" width="120" height="120" />
+  <img src="assets/icon_no_bg.png" alt="Fotzet Logo" width="120" height="120" />
   
   # Fotzet
   
