@@ -20,6 +20,7 @@ import { FootballPitch } from "@/components/formations/football-pitch";
 import { EditSquadDialog } from "@/components/clubs/edit-squad-dialog";
 import { ClubLogo } from "@/components/clubs/club-logo";
 import { PlayerAvatar } from "@/components/players/player-avatar";
+import { useT } from "@/lib/i18n/language-context";
 
 type Status =
   | { kind: "loading" }
@@ -33,6 +34,7 @@ type Status =
     };
 
 export function ClubDetailContent({ id }: { id: string }) {
+  const t = useT();
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [editSquadOpen, setEditSquadOpen] = useState(false);
 
@@ -59,7 +61,7 @@ export function ClubDetailContent({ id }: { id: string }) {
 
   if (status.kind === "loading") {
     return (
-      <div role="status" aria-label="Memuat club" className="space-y-6">
+      <div role="status" aria-label={t("clubs.detail.loadingAria")} className="space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-2">
             <Skeleton className="h-8 w-56" />
@@ -85,19 +87,17 @@ export function ClubDetailContent({ id }: { id: string }) {
           className="mb-5 -ml-2.5"
         >
           <ArrowLeft aria-hidden />
-          Kembali ke Clubs
+          {t("clubs.detail.back")}
         </Button>
         <EmptyState
           icon={Shield}
-          title={status.notFound ? "Club tidak ditemukan" : "Gagal memuat club"}
+          title={status.notFound ? t("clubs.detail.notFoundTitle") : t("empty.loadFailedTitle")}
           description={
-            status.notFound
-              ? "Club ini mungkin sudah dihapus atau bukan milik Anda."
-              : "Tidak dapat terhubung ke server. Periksa lalu coba lagi."
+            status.notFound ? t("clubs.detail.notFoundDesc") : t("empty.loadFailedDesc")
           }
           action={
             <Button variant="outline" render={<Link href="/clubs" />}>
-              Lihat Semua Club
+              {t("clubs.detail.seeAllClubs")}
             </Button>
           }
         />
@@ -127,7 +127,7 @@ export function ClubDetailContent({ id }: { id: string }) {
         className="mb-5 -ml-2.5"
       >
         <ArrowLeft aria-hidden />
-        Kembali ke Clubs
+        {t("clubs.detail.back")}
       </Button>
 
       <PageHeader
@@ -140,7 +140,7 @@ export function ClubDetailContent({ id }: { id: string }) {
               render={<Link href={`/clubs/${club.id}/edit`} />}
             >
               <Pencil aria-hidden />
-              Edit Club
+              {t("clubs.edit.title")}
             </Button>
             <DeleteClubButton clubId={club.id} clubName={club.name} />
           </div>
@@ -161,12 +161,12 @@ export function ClubDetailContent({ id }: { id: string }) {
             {club.founded_year && (
               <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Calendar aria-hidden className="h-3.5 w-3.5" />
-                Berdiri {club.founded_year}
+                {t("clubs.detail.founded", { year: club.founded_year })}
               </span>
             )}
           </div>
           <p className="text-xs text-text-muted">
-            Terakhir diperbarui {formatDate(club.updated_at)}
+            {t("common.updatedAtLong", { date: formatDate(club.updated_at) })}
           </p>
         </div>
       </div>
@@ -175,34 +175,34 @@ export function ClubDetailContent({ id }: { id: string }) {
         <section aria-labelledby="squad-heading" className="space-y-4 flex flex-col h-full">
           <div className="flex items-center justify-between">
             <h2 id="squad-heading" className="text-section font-semibold">
-              Squad Overview
+              {t("clubs.detail.squadHeading")}
             </h2>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setEditSquadOpen(true)}>
-                Edit Squad
+                {t("clubs.detail.editSquad")}
               </Button>
               <Button variant="outline" size="sm" render={<Link href="/players" />}>
-                Kelola Pemain
+                {t("dashboard.managePlayers")}
               </Button>
             </div>
           </div>
 
           <div className="grid gap-4 grid-cols-2">
-            <StatCard icon={Hand} label="Goalkeepers" value={gks} />
-            <StatCard icon={Shield} label="Defenders" value={defs} />
-            <StatCard icon={Move} label="Midfielders" value={mids} />
-            <StatCard icon={Goal} label="Forwards" value={fwds} />
+            <StatCard icon={Hand} label={t("clubs.detail.gk")} value={gks} />
+            <StatCard icon={Shield} label={t("clubs.detail.def")} value={defs} />
+            <StatCard icon={Move} label={t("clubs.detail.mid")} value={mids} />
+            <StatCard icon={Goal} label={t("clubs.detail.fwd")} value={fwds} />
           </div>
 
-          <StatCard icon={Users} label="Total Players" value={totalPlayers} />
+          <StatCard icon={Users} label={t("dashboard.totalPlayers")} value={totalPlayers} />
 
           <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 flex flex-col flex-1">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-sm">Daftar Pemain Skuad</h3>
-              <span className="text-xs text-muted-foreground">{squad.length} pemain</span>
+              <h3 className="font-semibold text-sm">{t("clubs.detail.squadList")}</h3>
+              <span className="text-xs text-muted-foreground">{t("clubs.detail.playerCount", { count: squad.length })}</span>
             </div>
             {squad.length === 0 ? (
-              <p className="text-xs text-muted-foreground italic py-3 text-center">Belum ada pemain di klub ini.</p>
+              <p className="text-xs text-muted-foreground italic py-3 text-center">{t("clubs.detail.noSquadPlayers")}</p>
             ) : (
               <div className="space-y-2 flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 {squad.map((player) => (
@@ -249,10 +249,10 @@ export function ClubDetailContent({ id }: { id: string }) {
           <section aria-labelledby="formation-heading" className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 id="formation-heading" className="text-section font-semibold">
-                Formation Overview
+                {t("clubs.detail.formationHeading")}
               </h2>
               <Button variant="outline" size="sm" render={<Link href={`/clubs/${club.id}/formations`} />}>
-                Kelola Formasi ({formations.length})
+                {t("clubs.detail.manageFormations", { count: formations.length })}
               </Button>
             </div>
             {defaultFormation ? (
@@ -262,7 +262,7 @@ export function ClubDetailContent({ id }: { id: string }) {
                     <h3 className="font-semibold text-sm">{defaultFormation.name}</h3>
                     <p className="text-xs font-mono text-muted-foreground">{defaultFormation.formation_code}</p>
                   </div>
-                  <Badge variant="outline">{defaultFormation.positions.length} Posisi</Badge>
+                  <Badge variant="outline">{t("clubs.detail.positionsCount", { count: defaultFormation.positions.length })}</Badge>
                 </div>
                  <div className="pointer-events-none">
                    <FootballPitch positions={defaultFormation.positions} squadPlayers={squad} readOnly />
@@ -271,11 +271,11 @@ export function ClubDetailContent({ id }: { id: string }) {
             ) : (
               <EmptyState
                 icon={Move}
-                title="Belum ada formasi"
-                description="Buat formasi pertama untuk klub ini."
+                title={t("empty.noFormationsTitle")}
+                description={t("empty.noFormationsDesc")}
                 action={
                   <Button variant="outline" render={<Link href={`/clubs/${club.id}/formations/new`} />}>
-                    Buat Formasi
+                    {t("formations.create")}
                   </Button>
                 }
               />
@@ -285,10 +285,10 @@ export function ClubDetailContent({ id }: { id: string }) {
           <section aria-labelledby="tactical-heading" className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 id="tactical-heading" className="text-section font-semibold">
-                Tactical Overview
+                {t("clubs.detail.tacticalHeading")}
               </h2>
               <Button variant="outline" size="sm" render={<Link href={`/clubs/${club.id}/tactics`} />}>
-                Kelola Tactics
+                {t("clubs.detail.manageTactics")}
               </Button>
             </div>
             {latestTactic ? (
@@ -297,12 +297,12 @@ export function ClubDetailContent({ id }: { id: string }) {
                   <div className="min-w-0">
                     <h3 className="truncate font-semibold text-sm">{latestTactic.name}</h3>
                     <p className="text-xs text-muted-foreground">
-                      {latestTactic.category} · {latestTactic.scenarios.length} scenario ·
-                      Diperbarui {formatDate(latestTactic.updated_at)}
+                      {latestTactic.category} · {t("clubs.detail.scenarioCount", { count: latestTactic.scenarios.length })} ·{" "}
+                      {t("common.updatedAt", { date: formatDate(latestTactic.updated_at) })}
                     </p>
                   </div>
                   <Badge variant="outline" className="shrink-0">
-                    Terakhir
+                    {t("clubs.detail.latest")}
                   </Badge>
                 </div>
                 {latestTactic.description ? (
@@ -317,17 +317,17 @@ export function ClubDetailContent({ id }: { id: string }) {
                     <Link href={`/clubs/${club.id}/tactics/${latestTactic.id}/workspace`} />
                   }
                 >
-                  Buka Workspace
+                  {t("clubs.detail.openWorkspace")}
                 </Button>
               </div>
             ) : (
               <EmptyState
                 icon={Goal}
-                title="Belum ada tactical plan"
-                description="Rencana taktik terakhir yang dibuat atau diperbarui akan muncul di sini."
+                title={t("empty.noTacticsTitle")}
+                description={t("empty.noTacticsDesc")}
                 action={
                   <Button variant="outline" render={<Link href={`/clubs/${club.id}/tactics`} />}>
-                    Buat Tactical Plan
+                    {t("tactics.create")}
                   </Button>
                 }
               />

@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useT } from "@/lib/i18n/language-context";
 
 interface ConfirmOptions {
   title?: string;
@@ -35,6 +36,7 @@ interface ConfirmRequest extends ConfirmOptions {
  *   return <>{dialog}</>;
  */
 export function useConfirm() {
+  const t = useT();
   const [request, setRequest] = React.useState<ConfirmRequest | null>(null);
   const requestRef = React.useRef<ConfirmRequest | null>(null);
 
@@ -65,16 +67,16 @@ export function useConfirm() {
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{request?.title ?? "Konfirmasi"}</AlertDialogTitle>
+          <AlertDialogTitle>{request?.title ?? t("confirm.title")}</AlertDialogTitle>
           <AlertDialogDescription>{request?.message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{request?.cancelLabel ?? "Batal"}</AlertDialogCancel>
+          <AlertDialogCancel>{request?.cancelLabel ?? t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant={request?.destructive ? "destructive" : "default"}
             onClick={() => settle(true)}
           >
-            {request?.confirmLabel ?? "Lanjutkan"}
+            {request?.confirmLabel ?? t("confirm.continue")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

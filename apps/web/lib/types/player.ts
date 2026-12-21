@@ -1,4 +1,5 @@
 import { API_URL } from '../api';
+import type { MessageKey } from '../i18n/language-context';
 
 export interface Player {
   id: number;
@@ -180,25 +181,25 @@ export interface TransferPlayerInput {
 }
 
 export const POSITIONS = [
-  { value: 'GK', label: 'Goalkeeper' },
-  { value: 'CB', label: 'Center Back' },
-  { value: 'LB', label: 'Left Back' },
-  { value: 'RB', label: 'Right Back' },
-  { value: 'CDM', label: 'Defensive Midfielder' },
-  { value: 'CM', label: 'Central Midfielder' },
-  { value: 'CAM', label: 'Attacking Midfielder' },
-  { value: 'LM', label: 'Left Midfielder' },
-  { value: 'RM', label: 'Right Midfielder' },
-  { value: 'LW', label: 'Left Winger' },
-  { value: 'RW', label: 'Right Winger' },
-  { value: 'ST', label: 'Striker' },
-] as const;
+  { value: 'GK', label: 'Goalkeeper', labelKey: 'position.GK' },
+  { value: 'CB', label: 'Center Back', labelKey: 'position.CB' },
+  { value: 'LB', label: 'Left Back', labelKey: 'position.LB' },
+  { value: 'RB', label: 'Right Back', labelKey: 'position.RB' },
+  { value: 'CDM', label: 'Defensive Midfielder', labelKey: 'position.CDM' },
+  { value: 'CM', label: 'Central Midfielder', labelKey: 'position.CM' },
+  { value: 'CAM', label: 'Attacking Midfielder', labelKey: 'position.CAM' },
+  { value: 'LM', label: 'Left Midfielder', labelKey: 'position.LM' },
+  { value: 'RM', label: 'Right Midfielder', labelKey: 'position.RM' },
+  { value: 'LW', label: 'Left Winger', labelKey: 'position.LW' },
+  { value: 'RW', label: 'Right Winger', labelKey: 'position.RW' },
+  { value: 'ST', label: 'Striker', labelKey: 'position.ST' },
+] as const satisfies readonly { value: string; label: string; labelKey: MessageKey }[];
 
 export const PREFERRED_FOOT = [
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
-  { value: 'both', label: 'Both' },
-] as const;
+  { value: 'left', label: 'Left', labelKey: 'foot.left' },
+  { value: 'right', label: 'Right', labelKey: 'foot.right' },
+  { value: 'both', label: 'Both', labelKey: 'foot.both' },
+] as const satisfies readonly { value: string; label: string; labelKey: MessageKey }[];
 
 // Urutan posisi standar: GK → Defender → Midfielder → Forward.
 export const POSITION_ORDER = [
@@ -234,4 +235,34 @@ export function sortByPosition<T extends { name: string; primary_position: strin
     if (diff !== 0) return diff;
     return a.name.localeCompare(b.name);
   });
+}
+
+const POSITION_CODE_SET: ReadonlySet<string> = new Set(POSITION_ORDER);
+const FOOT_CODE_SET: ReadonlySet<string> = new Set(PREFERRED_FOOT.map((foot) => foot.value));
+
+/// Kunci pesan label posisi untuk kode yang dikenal; selain itu null.
+export function positionLabelKey(code: string): MessageKey | null {
+  return POSITION_CODE_SET.has(code) ? (`position.${code}` as MessageKey) : null;
+}
+
+/// Kunci pesan label kaki dominan untuk nilai yang dikenal; selain itu null.
+export function footLabelKey(foot: string): MessageKey | null {
+  return FOOT_CODE_SET.has(foot) ? (`foot.${foot}` as MessageKey) : null;
+}
+
+/// Label tampilan posisi: terjemahan bila kode dikenal, kode mentah bila tidak.
+export function positionLabel(code: string, t: (key: MessageKey) => string): string {
+  const key = positionLabelKey(code);
+  return key ? t(key) : code;
+}
+
+/// Label tampilan kaki dominan: terjemahan bila dikenal, nilai mentah bila tidak;
+/// null/undefined tampil sebagai '-'.
+export function footLabel(
+  foot: string | null | undefined,
+  t: (key: MessageKey) => string
+): string {
+  if (!foot) return '-';
+  const key = footLabelKey(foot);
+  return key ? t(key) : foot;
 }

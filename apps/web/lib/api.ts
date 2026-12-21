@@ -1,3 +1,8 @@
+import { getCurrentLocale } from "./i18n/locale";
+import { translate } from "./i18n/translate";
+import { id as idDict } from "./i18n/dictionaries/id";
+import { en as enDict } from "./i18n/dictionaries/en";
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export interface ApiErrorBody {
@@ -5,12 +10,19 @@ export interface ApiErrorBody {
   errors?: Record<string, string[]>;
 }
 
+function defaultErrorMessage(status: number): string {
+  const dict = getCurrentLocale() === "id" ? idDict : enDict;
+  return status === 0
+    ? translate(dict, "errors.network")
+    : translate(dict, "errors.requestFailed", { status });
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly body: ApiErrorBody | null,
   ) {
-    super(body?.message ?? (status === 0 ? "Tidak dapat terhubung ke server." : `Permintaan gagal (${status}).`));
+    super(body?.message ?? defaultErrorMessage(status));
   }
 
   fieldError(field: string): string | undefined {
@@ -40,6 +52,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const method = (init.method ?? "GET").toUpperCase();
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
+  headers.set("Accept-Language", getCurrentLocale());
   if (typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }

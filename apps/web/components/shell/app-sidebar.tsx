@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { initials, type User } from "@/lib/auth";
+import { useT } from "@/lib/i18n/language-context";
 import { clubNav, globalNav, type NavItem } from "@/lib/navigation";
 
 interface AppSidebarProps {
@@ -25,6 +26,7 @@ interface AppSidebarProps {
 export function AppSidebar({ user, onLogout }: AppSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useT();
   const clubMatch = pathname.match(/^\/clubs\/(\d+)/);
   const activeClubId = clubMatch ? Number(clubMatch[1]) : null;
 
@@ -32,11 +34,11 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
     <aside className="sticky top-0 z-[var(--z-sidebar)] flex h-screen w-[76px] shrink-0 flex-col items-center gap-1 rounded-2xl bg-card py-4 shadow-elevated ring-1 ring-foreground/10">
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label="Menu akun &amp; logo"
+          aria-label={t("sidebar.accountMenu")}
           className="group relative mb-4 flex h-10 w-10 items-center justify-center transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Image src="/icon.png" alt="Fotzet" width={32} height={32} unoptimized className="h-8 w-8 object-contain" />
-          <Tooltip>{user.name} (Akun)</Tooltip>
+          <Tooltip>{t("sidebar.accountWithName", { name: user.name })}</Tooltip>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start" className="min-w-[220px] w-auto">
           <DropdownMenuGroup>
@@ -56,26 +58,26 @@ export function AppSidebar({ user, onLogout }: AppSidebarProps) {
             className="gap-2"
           >
             <Settings aria-hidden className="h-4 w-4" />
-            Pengaturan
+            {t("sidebar.settings")}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => router.push("/database")}
             className="gap-2"
           >
             <Database aria-hidden className="h-4 w-4" />
-            Database
+            {t("sidebar.database")}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={onLogout}
             className="gap-2 text-destructive focus:text-destructive"
           >
             <LogOut aria-hidden className="h-4 w-4" />
-            Keluar
+            {t("sidebar.logout")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <nav className="flex flex-1 flex-col items-center gap-1" aria-label="Navigasi utama">
+      <nav className="flex flex-1 flex-col items-center gap-1" aria-label={t("sidebar.mainNavAria")}>
         <p className="sr-only">Global Workspace</p>
         {globalNav.map((item) => {
           const active =

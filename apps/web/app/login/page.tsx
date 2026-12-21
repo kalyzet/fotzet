@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, warmCsrf } from "@/lib/api";
 import { fetchMe, login } from "@/lib/auth";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { loginSchema } from "@/lib/validations/auth";
 import { AmbientBackground } from "@/components/shared/ambient-background";
 import { PasswordInput } from "@/components/settings/password-input";
@@ -17,6 +18,7 @@ type FieldErrors = { email?: string; password?: string };
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t, locale } = useLanguage();
   const [checking, setChecking] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,7 +46,7 @@ export default function LoginPage() {
     if (pending) return;
     setFormError(null);
 
-    const parsed = loginSchema.safeParse({ email, password });
+    const parsed = loginSchema(locale).safeParse({ email, password });
     if (!parsed.success) {
       const errors: FieldErrors = {};
       for (const issue of parsed.error.issues) {
@@ -73,12 +75,12 @@ export default function LoginPage() {
           setFieldErrors(errors);
           if (!errors.email && !errors.password) setFormError(error.message);
         } else if (error.status === 403) {
-          setFormError("Keamanan sesi tidak cocok. Muat ulang halaman lalu coba lagi.");
+          setFormError(t("errors.csrf"));
         } else {
           setFormError(error.message);
         }
       } else {
-        setFormError("Terjadi kesalahan tak terduga. Coba lagi.");
+        setFormError(t("errors.unexpected"));
       }
     } finally {
       setPending(false);
@@ -88,7 +90,7 @@ export default function LoginPage() {
   if (checking) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background" role="status">
-        <p className="text-sm text-muted-foreground">Memuat…</p>
+        <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
       </div>
     );
   }
@@ -104,8 +106,8 @@ export default function LoginPage() {
           >
             <Image src="/icon.png" alt="Fotzet" width={48} height={48} unoptimized className="h-12 w-12 object-contain" />
           </span>
-          <CardTitle className="text-section font-semibold">Masuk ke Fotzet</CardTitle>
-          <CardDescription>Kelola klub, formasi, dan taktik Anda.</CardDescription>
+          <CardTitle className="text-section font-semibold">{t("login.title")}</CardTitle>
+          <CardDescription>{t("login.subtitle")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -125,7 +127,7 @@ export default function LoginPage() {
                 name="email"
                 type="email"
                 autoComplete="email"
-                placeholder="nama@email.com"
+                placeholder={t("login.emailPlaceholder")}
                 className="h-10"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -158,13 +160,13 @@ export default function LoginPage() {
             </div>
 
             <Button type="submit" className="h-10 w-full" disabled={pending}>
-              {pending ? "Masuk…" : "Masuk"}
+              {pending ? t("login.submitting") : t("login.submit")}
             </Button>
           </form>
 
           {process.env.NODE_ENV === "development" && (
             <p className="mt-4 text-center text-xs text-text-muted">
-              Akun demo: test@example.com / password
+              {t("login.demoHint")}
             </p>
           )}
         </CardContent>

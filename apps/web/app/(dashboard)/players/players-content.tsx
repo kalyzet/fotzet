@@ -31,12 +31,14 @@ import { PlayerDetailSheet } from '@/components/players/player-detail-sheet';
 import { PlayerTableSkeleton } from '@/components/players/player-table-skeleton';
 import { TransferDialog } from '@/components/players/transfer-dialog';
 import { POSITIONS, resolveAge, type Player } from '@/lib/types/player';
+import { useT } from '@/lib/i18n/language-context';
 import type { TransferPlayerSchema } from '@/lib/validations/player';
 import { getPlayers, createPlayer, updatePlayer, deletePlayer, transferPlayer as transferPlayerAPI } from '@/lib/api/players';
 import { fetchClubs, type Club } from '@/lib/clubs';
 import type { CreatePlayerSchema } from '@/lib/validations/player';
 
 export function PlayersContent() {
+  const t = useT();
   const [players, setPlayers] = useState<Player[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -74,12 +76,12 @@ export function PlayersContent() {
       })
       .catch((error) => {
         console.error('Failed to load players:', error);
-        toast.error('Failed to load players', {
-          description: error instanceof Error ? error.message : 'Please try again',
+        toast.error(t('players.loadFailed'), {
+          description: error instanceof Error ? error.message : t('common.retry'),
         });
         setIsLoading(false);
       });
-  }, []);
+  }, [t]);
 
   const loadClubs = useCallback(() => {
     fetchClubs()
@@ -140,13 +142,19 @@ export function PlayersContent() {
 
     const groups: PlayerGroup[] = [];
     if (free.length > 0) {
-      groups.push({ key: 'free', label: 'Free Agent', players: free, logoPath: null, isFree: true });
+      groups.push({
+        key: 'free',
+        label: t('status.free'),
+        players: free,
+        logoPath: null,
+        isFree: true,
+      });
     }
     const clubGroups: PlayerGroup[] = [...byClub.entries()].map(([clubId, list]) => {
       const club = clubs.find((c) => c.id === clubId);
       return {
         key: `club:${clubId}`,
-        label: club?.name ?? `Klub #${clubId}`,
+        label: club?.name ?? t('players.groupClubFallback', { id: clubId }),
         players: list,
         logoPath: club?.logo_path ?? null,
         isFree: false,
@@ -154,7 +162,7 @@ export function PlayersContent() {
     });
     clubGroups.sort((a, b) => a.label.localeCompare(b.label));
     return [...groups, ...clubGroups];
-  }, [filteredPlayers, clubs]);
+  }, [filteredPlayers, clubs, t]);
 
   const toggleGroup = useCallback((key: string) => {
     setOpenGroups((prev) => {
@@ -215,16 +223,16 @@ export function PlayersContent() {
         ...data,
         to_club_id: data.to_club_id === 0 ? null : data.to_club_id,
       });
-      toast.success('Player transferred', {
-        description: 'Player has been transferred successfully',
+      toast.success(t('players.transferred'), {
+        description: t('players.transferredDesc'),
       });
       loadPlayers();
       setTransferOpen(false);
       setTransferPlayer(null);
     } catch (error) {
       console.error('Failed to transfer player:', error);
-      toast.error('Failed to transfer player', {
-        description: error instanceof Error ? error.message : 'Please try again',
+      toast.error(t('players.transferFailed'), {
+        description: error instanceof Error ? error.message : t('common.retry'),
       });
     } finally {
       setIsTransferring(false);
@@ -236,13 +244,13 @@ export function PlayersContent() {
       setIsSubmitting(true);
       if (editingPlayer) {
         const updated = await updatePlayer(editingPlayer.id, data);
-        toast.success('Player updated', {
-          description: `${updated.name} has been updated successfully`,
+        toast.success(t('players.updated'), {
+          description: t('players.updatedDesc', { name: updated.name }),
         });
       } else {
         const created = await createPlayer(data);
-        toast.success('Player created', {
-          description: `${created.name} has been added successfully`,
+        toast.success(t('players.created'), {
+          description: t('players.createdDesc', { name: created.name }),
         });
         // Pemain baru otomatis Free Agent — buka grupnya supaya langsung terlihat.
         setOpenGroups((prev) => new Set(prev).add('free'));
@@ -252,8 +260,8 @@ export function PlayersContent() {
       setEditingPlayer(null);
     } catch (error) {
       console.error('Failed to save player:', error);
-      toast.error('Failed to save player', {
-        description: error instanceof Error ? error.message : 'Please try again',
+      toast.error(t('players.saveFailed'), {
+        description: error instanceof Error ? error.message : t('common.retry'),
       });
     } finally {
       setIsSubmitting(false);
@@ -266,16 +274,16 @@ export function PlayersContent() {
     try {
       setIsDeleting(true);
       await deletePlayer(playerToDelete.id);
-      toast.success('Player deleted', {
-        description: `${playerToDelete.name} has been removed`,
+      toast.success(t('players.deleted'), {
+        description: t('players.deletedDesc', { name: playerToDelete.name }),
       });
       loadPlayers();
       setDeleteDialogOpen(false);
       setPlayerToDelete(null);
     } catch (error) {
       console.error('Failed to delete player:', error);
-      toast.error('Failed to delete player', {
-        description: error instanceof Error ? error.message : 'Please try again',
+      toast.error(t('players.deleteFailed'), {
+        description: error instanceof Error ? error.message : t('common.retry'),
       });
     } finally {
       setIsDeleting(false);
@@ -288,12 +296,12 @@ export function PlayersContent() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Players"
-        description="Kelola pemain Anda"
+        title={t('players.title')}
+        description={t('players.description')}
         action={
           <Button onClick={handleAddPlayer}>
             <Plus className="h-4 w-4" />
-            Add Player
+            {t('players.form.saveAdd')}
           </Button>
         }
       />
@@ -304,7 +312,7 @@ export function PlayersContent() {
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search players..."
+              placeholder={t('players.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9"
@@ -314,13 +322,13 @@ export function PlayersContent() {
           <Select value={positionFilter} onValueChange={(value) => setPositionFilter(value || 'all')}>
             <SelectTrigger className="w-45">
               <Filter className="h-4 w-4 mr-2" />
-              <SelectValue placeholder="Filter position" />
+              <SelectValue placeholder={t('players.filterPosition')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Positions</SelectItem>
+              <SelectItem value="all">{t('players.allPositions')}</SelectItem>
               {POSITIONS.map((pos) => (
                 <SelectItem key={pos.value} value={pos.value}>
-                  {pos.label}
+                  {t(pos.labelKey)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -333,7 +341,7 @@ export function PlayersContent() {
             disabled={players.length === 0}
           >
             <ArrowRightLeft className="h-4 w-4" />
-            Transfer Player
+            {t('players.transfer')}
           </Button>
         </div>
       )}
@@ -345,12 +353,12 @@ export function PlayersContent() {
       {showEmptyState && (
         <EmptyState
           icon={<Users className="h-12 w-12" />}
-          title="Belum ada pemain"
-          description="Tambahkan pemain pertama Anda untuk memulai"
+          title={t('empty.noPlayersTitle')}
+          description={t('players.emptyDesc')}
           action={
             <Button onClick={handleAddPlayer}>
               <Plus className="h-4 w-4" />
-              Add Player
+              {t('players.form.saveAdd')}
             </Button>
           }
         />
@@ -416,20 +424,19 @@ export function PlayersContent() {
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Player</AlertDialogTitle>
+            <AlertDialogTitle>{t('players.delete.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete {playerToDelete?.name}? This action cannot be
-              undone.
+              {t('players.delete.desc', { name: playerToDelete?.name ?? '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
               disabled={isDeleting}
               className="bg-danger hover:bg-danger/90"
             >
-              {isDeleting ? 'Deleting...' : 'Delete'}
+              {isDeleting ? t('players.delete.deleting') : t('players.delete.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

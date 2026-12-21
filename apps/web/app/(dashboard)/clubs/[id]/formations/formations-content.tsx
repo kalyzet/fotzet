@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fetchClub, type Club } from "@/lib/clubs";
 import { fetchFormations, deleteFormation, duplicateFormation, updateFormation, type Formation } from "@/lib/formations";
 import { FootballPitch } from "@/components/formations/football-pitch";
+import { useT } from "@/lib/i18n/language-context";
 import { toast } from "sonner";
 
 type Status =
@@ -19,6 +20,7 @@ type Status =
   | { kind: "ready"; club: Club; formations: Formation[] };
 
 export function FormationsContent({ id }: { id: string }) {
+  const t = useT();
   const [status, setStatus] = useState<Status>({ kind: "loading" });
 
   const load = useCallback(() => {
@@ -32,23 +34,23 @@ export function FormationsContent({ id }: { id: string }) {
   }, [load]);
 
   const handleDelete = async (formationId: number, formationName: string) => {
-    if (!confirm(`Hapus formasi "${formationName}"?`)) return;
+    if (!confirm(t("formations.deleteConfirm", { name: formationName }))) return;
     try {
       await deleteFormation(formationId);
-      toast.success("Formasi berhasil dihapus");
+      toast.success(t("formations.deleted"));
       load();
     } catch {
-      toast.error("Gagal menghapus formasi");
+      toast.error(t("formations.deleteFailed"));
     }
   };
 
   const handleDuplicate = async (formationId: number) => {
     try {
       await duplicateFormation(formationId);
-      toast.success("Formasi berhasil digandakan");
+      toast.success(t("formations.duplicated"));
       load();
     } catch {
-      toast.error("Gagal menggandakan formasi");
+      toast.error(t("formations.duplicateFailed"));
     }
   };
 
@@ -60,10 +62,10 @@ export function FormationsContent({ id }: { id: string }) {
         description: formation.description,
         is_default: true,
       });
-      toast.success(`Formasi "${formation.name}" dijadikan default`);
+      toast.success(t("formations.defaultSet", { name: formation.name }));
       load();
     } catch {
-      toast.error("Gagal mengubah status default");
+      toast.error(t("formations.defaultFailed"));
     }
   };
 
@@ -83,11 +85,11 @@ export function FormationsContent({ id }: { id: string }) {
     return (
       <EmptyState
         icon={Shield}
-        title="Gagal memuat formasi"
-        description="Terjadi kesalahan saat memuat data formasi klub."
+        title={t("formations.loadFailedTitle")}
+        description={t("formations.loadFailedDesc")}
         action={
           <Button variant="outline" render={<Link href={`/clubs/${id}`} />}>
-            Kembali ke Detail Club
+            {t("formations.backToDetail")}
           </Button>
         }
       />
@@ -105,16 +107,16 @@ export function FormationsContent({ id }: { id: string }) {
         className="mb-5 -ml-2.5"
       >
         <ArrowLeft aria-hidden />
-        Kembali ke {club.name}
+        {t("formations.backToClub", { name: club.name })}
       </Button>
 
       <PageHeader
-        title="Formations"
-        description={`Kelola formasi dan taktik dasar untuk ${club.name}`}
+        title={t("formations.title")}
+        description={t("formations.description", { name: club.name })}
         actions={
           <Button render={<Link href={`/clubs/${club.id}/formations/new`} />}>
             <Plus aria-hidden />
-            Buat Formasi Baru
+            {t("formations.new")}
           </Button>
         }
       />
@@ -122,12 +124,12 @@ export function FormationsContent({ id }: { id: string }) {
       {formations.length === 0 ? (
         <EmptyState
           icon={Move}
-          title="Belum ada formasi"
-          description="Buat formasi pertama Anda atau gunakan template default untuk memulai."
+          title={t("empty.noFormationsTitle")}
+          description={t("formations.emptyDesc")}
           action={
             <Button render={<Link href={`/clubs/${club.id}/formations/new`} />}>
               <Plus aria-hidden />
-              Buat Formasi Baru
+              {t("formations.new")}
             </Button>
           }
         />
@@ -157,7 +159,9 @@ export function FormationsContent({ id }: { id: string }) {
                     </div>
                     <p className="text-xs font-mono text-muted-foreground mt-0.5">{f.formation_code}</p>
                   </div>
-                  <Badge variant="outline">{f.positions.length} Posisi</Badge>
+                  <Badge variant="outline">
+                    {t("formations.positionCount", { count: f.positions.length })}
+                  </Badge>
                 </div>
 
                 {f.description && (
@@ -171,16 +175,16 @@ export function FormationsContent({ id }: { id: string }) {
                       size="sm"
                       render={<Link href={`/clubs/${club.id}/formations/${f.id}/edit`} />}
                     >
-                      Edit
+                      {t("common.edit")}
                     </Button>
                     {!f.is_default && (
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => handleSetDefault(f)}
-                        title="Jadikan default"
+                        title={t("formations.setDefault")}
                       >
-                        Set Default
+                        {t("formations.setDefault")}
                       </Button>
                     )}
                   </div>
@@ -189,7 +193,7 @@ export function FormationsContent({ id }: { id: string }) {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleDuplicate(f.id)}
-                      title="Gandakan"
+                      title={t("formations.duplicate")}
                     >
                       <Copy className="h-4 w-4" />
                     </Button>
@@ -198,7 +202,7 @@ export function FormationsContent({ id }: { id: string }) {
                       size="icon"
                       onClick={() => handleDelete(f.id, f.name)}
                       className="text-destructive hover:text-destructive"
-                      title="Hapus"
+                      title={t("common.delete")}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

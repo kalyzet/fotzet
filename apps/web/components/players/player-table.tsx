@@ -19,16 +19,17 @@ import {
 import { buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PlayerAvatar } from './player-avatar';
-import type { Player } from '@/lib/types/player';
+import { useT, type MessageKey } from '@/lib/i18n/language-context';
+import { footLabel, type Player } from '@/lib/types/player';
 import { resolveAge } from '@/lib/types/player';
 
 export type PlayerSort = 'name-asc' | 'name-desc' | 'age-asc' | 'age-desc';
 
-export const PLAYER_SORT_LABELS: Record<PlayerSort, string> = {
-  'name-asc': 'Nama A–Z',
-  'name-desc': 'Nama Z–A',
-  'age-asc': 'Termuda dulu',
-  'age-desc': 'Tertua dulu',
+export const PLAYER_SORT_KEYS: Record<PlayerSort, MessageKey> = {
+  'name-asc': 'players.sort.nameAsc',
+  'name-desc': 'players.sort.nameDesc',
+  'age-asc': 'players.sort.youngest',
+  'age-desc': 'players.sort.oldest',
 };
 
 interface PlayerTableProps {
@@ -51,6 +52,7 @@ export function PlayerTable({
   sort,
   onSortChange,
 }: PlayerTableProps) {
+  const t = useT();
   const calculateAge = (player: Player) => resolveAge(player) ?? '-';
 
   return (
@@ -58,12 +60,12 @@ export function PlayerTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Player</TableHead>
-            <TableHead>Number</TableHead>
-            <TableHead>Position</TableHead>
-            <TableHead>Age</TableHead>
-            <TableHead>Preferred Foot</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead>{t('players.col.player')}</TableHead>
+            <TableHead>{t('players.col.number')}</TableHead>
+            <TableHead>{t('players.col.position')}</TableHead>
+            <TableHead>{t('players.col.age')}</TableHead>
+            <TableHead>{t('players.col.foot')}</TableHead>
+            <TableHead>{t('players.col.status')}</TableHead>
             <TableHead className="w-[130px] text-right">
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -73,20 +75,20 @@ export function PlayerTable({
                   )}
                 >
                   <ArrowUpDown className="h-3.5 w-3.5" />
-                  {PLAYER_SORT_LABELS[sort]}
+                  {t(PLAYER_SORT_KEYS[sort])}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => onSortChange('name-asc')}>
-                    Nama A–Z
+                    {t('players.sort.nameAsc')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => onSortChange('name-desc')}>
-                    Nama Z–A
+                    {t('players.sort.nameDesc')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => onSortChange('age-asc')}>
-                    Umur: Termuda → Tertua
+                    {t('players.sort.ageAscMenu')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => onSortChange('age-desc')}>
-                    Umur: Tertua → Termuda
+                    {t('players.sort.ageDescMenu')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -97,7 +99,7 @@ export function PlayerTable({
           {players.length === 0 ? (
             <TableRow>
               <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                Tidak ada pemain ditemukan
+                {t('players.noFound')}
               </TableCell>
             </TableRow>
           ) : (
@@ -131,19 +133,15 @@ export function PlayerTable({
                   {calculateAge(player)}
                 </TableCell>
                 <TableCell>
-                  {player.preferred_foot ? (
-                    <span className="capitalize text-muted-foreground">
-                      {player.preferred_foot}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">-</span>
-                  )}
+                  <span className="text-muted-foreground">
+                    {footLabel(player.preferred_foot, t)}
+                  </span>
                 </TableCell>
                 <TableCell>
                   {player.status === 'active' ? (
-                    <Badge variant="default">Active</Badge>
+                    <Badge variant="default">{t('status.active')}</Badge>
                   ) : player.status === 'free' ? (
-                    <Badge variant="outline">Free Agent</Badge>
+                    <Badge variant="outline">{t('status.free')}</Badge>
                   ) : (
                     <span className="text-muted-foreground">-</span>
                   )}
@@ -155,7 +153,7 @@ export function PlayerTable({
                         className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'h-8 w-8')}
                       >
                         <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Open menu</span>
+                        <span className="sr-only">{t('players.openMenu')}</span>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
@@ -165,7 +163,7 @@ export function PlayerTable({
                           }}
                         >
                           <Eye className="h-4 w-4" />
-                          Detail
+                          {t('players.viewDetailTitle')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={(e) => {
@@ -174,7 +172,7 @@ export function PlayerTable({
                           }}
                         >
                           <Pencil className="h-4 w-4" />
-                          Edit
+                          {t('common.edit')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={(e) => {
@@ -184,15 +182,15 @@ export function PlayerTable({
                           className="text-danger focus:text-danger"
                         >
                           <Trash2 className="h-4 w-4" />
-                          Delete
+                          {t('common.delete')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
 
                     <button
                       type="button"
-                      title="Lihat Detail"
-                      aria-label="Lihat detail pemain"
+                      title={t('players.viewDetailTitle')}
+                      aria-label={t('players.viewDetailAria')}
                       onClick={(e) => {
                         e.stopPropagation();
                         onRowClick?.(player);

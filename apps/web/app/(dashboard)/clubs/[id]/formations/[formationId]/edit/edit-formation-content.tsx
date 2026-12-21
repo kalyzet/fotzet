@@ -14,10 +14,12 @@ import { getClubPlayers } from "@/lib/api/players";
 import type { Player } from "@/lib/types/player";
 import { FootballPitch } from "@/components/formations/football-pitch";
 import { SquadListPanel } from "@/components/formations/squad-list-panel";
+import { useT } from "@/lib/i18n/language-context";
 import { toast } from "sonner";
 
 export function EditFormationContent({ id, formationId }: { id: string; formationId: string }) {
   const router = useRouter();
+  const t = useT();
 
   const [club, setClub] = useState<Club | null>(null);
   const [squad, setSquad] = useState<Player[]>([]);
@@ -44,23 +46,23 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
         setLoading(false);
       })
       .catch(() => {
-        toast.error("Gagal memuat data formasi");
+        toast.error(t("formations.loadFailed"));
         setLoading(false);
       });
-  }, [id, formationId]);
+  }, [id, formationId, t]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
   const applyTemplate = (code: string) => {
-    const t = DEFAULT_FORMATION_TEMPLATES.find((item) => item.code === code);
-    if (!t) return;
-    setName(t.name);
-    setFormationCode(t.code);
-    setDescription(t.description);
+    const tpl = DEFAULT_FORMATION_TEMPLATES.find((item) => item.code === code);
+    if (!tpl) return;
+    setName(tpl.name);
+    setFormationCode(tpl.code);
+    setDescription(t(tpl.descriptionKey));
     setPositions(
-      t.positions.map((p) => ({
+      tpl.positions.map((p) => ({
         player_id: null,
         position_code: p.position_code,
         x: p.x,
@@ -68,7 +70,7 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
       }))
     );
     setSelectedPosIndex(null);
-    toast.success(`Template ${t.code} diterapkan`);
+    toast.success(t("formations.templateApplied", { code: tpl.code }));
   };
 
   const handleUpdateCoords = (index: number, x: number, y: number) => {
@@ -122,7 +124,7 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error("Nama formasi wajib diisi");
+      toast.error(t("formations.nameRequired"));
       return;
     }
 
@@ -139,10 +141,10 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
           y: p.y,
         })),
       });
-      toast.success("Formasi berhasil diperbarui");
+      toast.success(t("formations.updated"));
       router.push(`/clubs/${id}/formations`);
     } catch {
-      toast.error("Gagal memperbarui formasi");
+      toast.error(t("formations.updateFailed"));
     }
   };
 
@@ -172,37 +174,37 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
           className="-ml-2.5"
         >
           <ArrowLeft aria-hidden />
-          Kembali ke Formations
+          {t("formations.backToFormations")}
         </Button>
         <Button type="submit">
           <Save aria-hidden />
-          Simpan Perubahan
+          {t("formations.saveChanges")}
         </Button>
       </div>
 
       <div className="grid gap-6 rounded-2xl bg-card p-6 ring-1 ring-foreground/10 xl:grid-cols-3">
         <div className="space-y-4">
-          <h2 className="text-section font-semibold">Pengaturan Formasi</h2>
+          <h2 className="text-section font-semibold">{t("formations.settings")}</h2>
 
           <div className="space-y-2">
-            <Label htmlFor="template">Terapkan Template Cepat</Label>
+            <Label htmlFor="template">{t("formations.applyTemplate")}</Label>
             <div className="flex flex-wrap gap-1.5">
-              {DEFAULT_FORMATION_TEMPLATES.map((t) => (
+              {DEFAULT_FORMATION_TEMPLATES.map((tpl) => (
                 <Button
-                  key={t.code}
+                  key={tpl.code}
                   type="button"
-                  variant={formationCode === t.code ? "default" : "outline"}
+                  variant={formationCode === tpl.code ? "default" : "outline"}
                   size="sm"
-                  onClick={() => applyTemplate(t.code)}
+                  onClick={() => applyTemplate(tpl.code)}
                 >
-                  {t.code}
+                  {tpl.code}
                 </Button>
               ))}
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="name">Nama Formasi</Label>
+            <Label htmlFor="name">{t("formations.nameLabel")}</Label>
             <Input
               id="name"
               value={name}
@@ -213,7 +215,7 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="code">Kode Formasi (mis. 4-3-3)</Label>
+            <Label htmlFor="code">{t("formations.codeLabel")}</Label>
             <Input
               id="code"
               value={formationCode}
@@ -224,13 +226,13 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Deskripsi</Label>
+            <Label htmlFor="description">{t("formations.descLabel")}</Label>
             <Input
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={1000}
-              placeholder="Catatan taktik..."
+              placeholder={t("formations.descPlaceholder")}
             />
           </div>
 
@@ -243,16 +245,18 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
               className="h-4 w-4 rounded border-foreground/20 text-primary focus:ring-primary"
             />
             <Label htmlFor="is_default" className="text-sm font-normal cursor-pointer">
-              Jadikan formasi default untuk klub ini
+              {t("formations.makeDefault")}
             </Label>
           </div>
 
           <div className="pt-4 border-t border-foreground/10 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-sm">Posisi / Slot ({positions.length})</h3>
+              <h3 className="font-semibold text-sm">
+                {t("formations.slots", { count: positions.length })}
+              </h3>
               <Button type="button" variant="outline" size="sm" onClick={handleAddPosition}>
                 <Plus aria-hidden />
-                Tambah Posisi
+                {t("formations.addPosition")}
               </Button>
             </div>
 
@@ -270,12 +274,12 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
                     onClick={() => handleRemovePosition(selectedPosIndex)}
                   >
                     <Trash2 className="h-3.5 w-3.5 mr-1" />
-                    Hapus
+                    {t("common.delete")}
                   </Button>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Kode Posisi</Label>
+                  <Label className="text-xs">{t("formations.posCode")}</Label>
                   <Input
                     value={selectedPos.position_code}
                     onChange={(e) => {
@@ -293,7 +297,7 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Pemain di Slot Ini</Label>
+                  <Label className="text-xs">{t("formations.playerInSlot")}</Label>
                   <select
                     className="flex h-9 w-full rounded-md border border-foreground/20 bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                     value={selectedPos.player_id ?? ""}
@@ -306,13 +310,13 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
                       }
                     }}
                   >
-                    <option value="">(Kosong / Belum diisi)</option>
+                    <option value="">{t("formations.emptyOption")}</option>
                     {squad.map((player) => (
                       <option key={player.id} value={player.id}>
                         {player.jersey_number ? `#${player.jersey_number} - ` : ""}
                         {player.name} ({player.primary_position})
                         {assignedIds.has(player.id) && player.id !== selectedPos.player_id
-                          ? " · di lapangan"
+                          ? t("formations.onPitch")
                           : ""}
                       </option>
                     ))}
@@ -321,7 +325,7 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
               </div>
             ) : (
               <p className="text-xs text-muted-foreground italic">
-                Klik salah satu marker di lapangan atau tambah posisi untuk mengatur pemain dan kodenya.
+                {t("formations.clickHint")}
               </p>
             )}
           </div>
@@ -331,7 +335,7 @@ export function EditFormationContent({ id, formationId }: { id: string; formatio
           <div className="flex items-center justify-between">
             <h2 className="text-section font-semibold">Tactical Board</h2>
             <span className="text-xs text-muted-foreground">
-              Geser pemain di lapangan atau seret dari list Squad
+              {t("formations.boardHint")}
             </span>
           </div>
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start">

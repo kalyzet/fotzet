@@ -24,6 +24,7 @@ import { PlayerAvatar } from '@/components/players/player-avatar';
 import { updateSquad, type SquadEntryInput } from '@/lib/api/players';
 import type { Player } from '@/lib/types/player';
 import { ApiError } from '@/lib/api';
+import { useT } from '@/lib/i18n/language-context';
 
 interface EditSquadDialogProps {
   open: boolean;
@@ -51,6 +52,7 @@ export function EditSquadDialog({
 }: EditSquadDialogProps) {
   const [rows, setRows] = useState<SquadRowState[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const t = useT();
 
   // Reset rows saat dialog dibuka atau squad berubah — pola resmi React
   // "adjusting state during render" (pengganti useEffect yang melanggar
@@ -91,11 +93,11 @@ export function EditSquadDialog({
       if (r.jersey_number.trim() !== '') {
         const j = parseInt(r.jersey_number, 10);
         if (isNaN(j) || j < 1 || j > 99) {
-          toast.error(`Nomor punggung untuk ${r.name} harus antara 1 dan 99`);
+          toast.error(t('clubs.squad.jerseyRange', { name: r.name }));
           return;
         }
         if (jerseys.has(j)) {
-          toast.error(`Nomor punggung ${j} duplikat (${r.name} & ${jerseys.get(j)})`);
+          toast.error(t('clubs.squad.jerseyDuplicate', { j, a: r.name, b: jerseys.get(j) ?? '' }));
           return;
         }
         jerseys.set(j, r.name);
@@ -104,7 +106,7 @@ export function EditSquadDialog({
       if (r.captain_order !== '0' && r.captain_order !== '') {
         const c = parseInt(r.captain_order, 10);
         if (captains.has(c)) {
-          toast.error(`Peran Kapten ${c} dipilih untuk lebih dari satu pemain (${r.name} & ${captains.get(c)})`);
+          toast.error(t('clubs.squad.captainDuplicate', { c, a: r.name, b: captains.get(c) ?? '' }));
           return;
         }
         captains.set(c, r.name);
@@ -120,14 +122,14 @@ export function EditSquadDialog({
       }));
 
       await updateSquad(clubId, entries);
-      toast.success('Skuad berhasil diperbarui');
+      toast.success(t('clubs.squad.saved'));
       onSuccess();
       onOpenChange(false);
     } catch (err) {
       if (err instanceof ApiError) {
-        toast.error(err.message || 'Gagal memperbarui skuad');
+        toast.error(err.message || t('clubs.squad.saveFailed'));
       } else {
-        toast.error('Terjadi kesalahan yang tidak diketahui');
+        toast.error(t('clubs.squad.unknownError'));
       }
     } finally {
       setIsLoading(false);
@@ -138,16 +140,16 @@ export function EditSquadDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Edit Squad</DialogTitle>
+          <DialogTitle>{t('clubs.detail.editSquad')}</DialogTitle>
           <DialogDescription>
-            Atur nomor punggung dan peran ban kapten untuk setiap pemain di skuad.
+            {t('clubs.squad.description')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
           <div className="space-y-3 my-2 overflow-y-auto pr-1 flex-1 max-h-[50vh]">
             {rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-6">Belum ada pemain dalam skuad.</p>
+              <p className="text-sm text-muted-foreground text-center py-6">{t('clubs.squad.empty')}</p>
             ) : (
               rows.map((row) => (
                 <div
@@ -165,7 +167,7 @@ export function EditSquadDialog({
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="w-20">
                       <Label htmlFor={`jersey-${row.player_id}`} className="sr-only">
-                        Nomor Punggung
+                        {t('clubs.squad.jerseySr')}
                       </Label>
                       <Input
                         id={`jersey-${row.player_id}`}
@@ -181,22 +183,22 @@ export function EditSquadDialog({
 
                     <div className="w-32">
                       <Label htmlFor={`captain-${row.player_id}`} className="sr-only">
-                        Kapten
+                        {t('clubs.squad.captainSr')}
                       </Label>
                       <Select
                         value={row.captain_order}
                         onValueChange={(val) => updateRow(row.player_id, 'captain_order', val ?? '0')}
                       >
                         <SelectTrigger id={`captain-${row.player_id}`} className="h-9 w-full text-xs">
-                          <SelectValue placeholder="Peran" />
+                          <SelectValue placeholder={t('clubs.squad.rolePlaceholder')} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="0">Bukan Kapten</SelectItem>
-                          <SelectItem value="1">Kapten Utama</SelectItem>
-                          <SelectItem value="2">Kapten 2</SelectItem>
-                          <SelectItem value="3">Kapten 3</SelectItem>
-                          <SelectItem value="4">Kapten 4</SelectItem>
-                          <SelectItem value="5">Kapten 5</SelectItem>
+                          <SelectItem value="0">{t('clubs.squad.captain0')}</SelectItem>
+                          <SelectItem value="1">{t('clubs.squad.captain1')}</SelectItem>
+                          <SelectItem value="2">{t('clubs.squad.captainN', { n: 2 })}</SelectItem>
+                          <SelectItem value="3">{t('clubs.squad.captainN', { n: 3 })}</SelectItem>
+                          <SelectItem value="4">{t('clubs.squad.captainN', { n: 4 })}</SelectItem>
+                          <SelectItem value="5">{t('clubs.squad.captainN', { n: 5 })}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -208,10 +210,10 @@ export function EditSquadDialog({
 
           <DialogFooter className="mt-4 pt-2 border-t border-border">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading ? 'Menyimpan…' : 'Simpan Skuad'}
+              {isLoading ? t('common.saving') : t('clubs.squad.save')}
             </Button>
           </DialogFooter>
         </form>

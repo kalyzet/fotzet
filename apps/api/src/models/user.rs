@@ -9,6 +9,7 @@ pub struct User {
     pub id: u64,
     pub name: String,
     pub email: String,
+    pub locale: String,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: PasswordHash,
@@ -26,6 +27,7 @@ impl UserFactory {
         create!(User {
             name: fake.name(),
             email: fake.unique().email(),
+            locale: "id",
             email_verified_at: laravel::now(),
             password: "password",
         })

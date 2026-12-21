@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { createPlayerSchema, type CreatePlayerSchema } from '@/lib/validations/player';
+import { useLanguage } from '@/lib/i18n/language-context';
 import {
   INTERNAL_ATTRIBUTE_KEYS,
   POSITIONS,
@@ -52,6 +53,7 @@ export function PlayerFormDialog({
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [ageInput, setAgeInput] = useState<string>('');
   const [ageLocked, setAgeLocked] = useState(false);
+  const { locale, t } = useLanguage();
   const isEdit = !!player;
 
   const {
@@ -62,7 +64,7 @@ export function PlayerFormDialog({
     control,
     reset,
   } = useForm<CreatePlayerSchema>({
-    resolver: zodResolver(createPlayerSchema),
+    resolver: zodResolver(createPlayerSchema(locale)),
     defaultValues: {
       name: '',
       primary_position: '',
@@ -208,7 +210,7 @@ export function PlayerFormDialog({
       current.splice(index, 1);
     } else {
       if (current.length >= 5) {
-        toast.error('Maksimal 5 posisi lainnya');
+        toast.error(t('players.form.maxSecondary'));
         return;
       }
       current.push(posValue);
@@ -242,22 +244,22 @@ export function PlayerFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Edit Player' : 'Add New Player'}</DialogTitle>
+          <DialogTitle>{isEdit ? t('players.form.editTitle') : t('players.form.addTitle')}</DialogTitle>
           <DialogDescription>
-            {isEdit ? 'Update player information' : 'Fill in player details'}
+            {isEdit ? t('players.form.editDesc') : t('players.form.addDesc')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
           {/* Photo Upload */}
           <div className="space-y-2">
-            <Label>Photo</Label>
+            <Label>{t('players.form.photo')}</Label>
             {photoPreview ? (
               <div className="relative inline-block">
                 {/* eslint-disable-next-line @next/next/no-img-element -- preview FileReader = data: URL (base64), tidak bisa diproses next/image */}
                 <img
                   src={photoPreview}
-                  alt="Preview"
+                  alt={t('players.form.photoPreviewAlt')}
                   className="h-32 w-32 rounded-xl object-cover border border-border"
                 />
                 <Button
@@ -273,7 +275,9 @@ export function PlayerFormDialog({
             ) : (
               <label className="flex h-32 w-32 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface hover:bg-surface-hover transition-colors">
                 <Upload className="h-6 w-6 text-muted-foreground" />
-                <span className="mt-2 text-xs text-muted-foreground">Upload photo</span>
+                <span className="mt-2 text-xs text-muted-foreground">
+                  {t('players.form.uploadPhoto')}
+                </span>
                 <input
                   type="file"
                   accept="image/*"
@@ -287,9 +291,13 @@ export function PlayerFormDialog({
           {/* Name */}
           <div className="space-y-2">
             <Label htmlFor="name">
-              Name <span className="text-danger">*</span>
+              {t('players.form.name')} <span className="text-danger">*</span>
             </Label>
-            <Input id="name" {...register('name')} placeholder="e.g. Cristiano Ronaldo" />
+            <Input
+              id="name"
+              {...register('name')}
+              placeholder={t('players.form.namePlaceholder')}
+            />
             {errors.name && (
               <p className="text-xs text-danger">{errors.name.message}</p>
             )}
@@ -297,8 +305,12 @@ export function PlayerFormDialog({
 
           {/* Nationality */}
           <div className="space-y-2">
-            <Label htmlFor="nationality">Nationality / Negara Asal</Label>
-            <Input id="nationality" {...register('nationality')} placeholder="e.g. Portugal, Indonesia" />
+            <Label htmlFor="nationality">{t('players.form.nationality')}</Label>
+            <Input
+              id="nationality"
+              {...register('nationality')}
+              placeholder={t('players.form.nationalityPlaceholder')}
+            />
             {errors.nationality && (
               <p className="text-xs text-danger">{errors.nationality.message}</p>
             )}
@@ -307,7 +319,7 @@ export function PlayerFormDialog({
           {/* Primary Position */}
           <div className="space-y-2">
             <Label>
-              Primary Position <span className="text-danger">*</span>
+              {t('players.form.primaryPosition')} <span className="text-danger">*</span>
             </Label>
             <Select
               value={selectedPosition || ''}
@@ -325,12 +337,12 @@ export function PlayerFormDialog({
               }}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select position" />
+                <SelectValue placeholder={t('players.form.selectPosition')} />
               </SelectTrigger>
               <SelectContent>
                 {POSITIONS.map((pos) => (
                   <SelectItem key={pos.value} value={pos.value}>
-                    {pos.label} ({pos.value})
+                    {t(pos.labelKey)} ({pos.value})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -342,7 +354,7 @@ export function PlayerFormDialog({
 
           {/* Secondary Positions (Max 5) */}
           <div className="space-y-2">
-            <Label>Sub / Secondary Positions (Maksimal 5)</Label>
+            <Label>{t('players.form.secondaryLabel')}</Label>
             <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-3">
               {POSITIONS.map((pos) => {
                 const isSelected = secondaryPositions.includes(pos.value);
@@ -352,7 +364,7 @@ export function PlayerFormDialog({
                     key={pos.value}
                     type="button"
                     disabled={isPrimary}
-                    title={isPrimary ? 'Sudah menjadi posisi utama' : undefined}
+                    title={isPrimary ? t('players.form.alreadyPrimary') : undefined}
                     onClick={() => toggleSecondaryPosition(pos.value)}
                     className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                       isPrimary
@@ -375,7 +387,7 @@ export function PlayerFormDialog({
           {/* Date of Birth & Age Input */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="date_of_birth">Date of Birth</Label>
+              <Label htmlFor="date_of_birth">{t('players.form.dob')}</Label>
               <Input id="date_of_birth" type="date" {...register('date_of_birth')} />
               {errors.date_of_birth && (
                 <p className="text-xs text-danger">{errors.date_of_birth.message}</p>
@@ -384,7 +396,7 @@ export function PlayerFormDialog({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="age">Age (Umur)</Label>
+                <Label htmlFor="age">{t('players.form.age')}</Label>
                 <label
                   htmlFor="age_locked"
                   className="flex cursor-pointer select-none items-center gap-1.5 text-[11px] text-muted-foreground"
@@ -396,7 +408,7 @@ export function PlayerFormDialog({
                     onChange={(e) => setAgeLocked(e.target.checked)}
                     className="h-3.5 w-3.5 accent-primary"
                   />
-                  Kunci umur
+                  {t('players.form.lockAge')}
                 </label>
               </div>
               <Input
@@ -406,12 +418,10 @@ export function PlayerFormDialog({
                 max={99}
                 value={ageInput}
                 onChange={handleAgeChange}
-                placeholder="misal: 25"
+                placeholder={t('players.form.agePlaceholder')}
               />
               <p className="text-[11px] text-muted-foreground">
-                {ageLocked
-                  ? 'Umur dikunci — tidak ikut berubah dengan tanggal lahir'
-                  : 'Otomatis terhubung dengan tanggal lahir'}
+                {ageLocked ? t('players.form.ageLockedHint') : t('players.form.ageAutoHint')}
               </p>
             </div>
           </div>
@@ -419,7 +429,7 @@ export function PlayerFormDialog({
           <div className="grid grid-cols-2 gap-4">
             {/* Height */}
             <div className="space-y-2">
-              <Label htmlFor="height_cm">Height (cm)</Label>
+              <Label htmlFor="height_cm">{t('players.form.height')}</Label>
               <Input
                 id="height_cm"
                 type="number"
@@ -433,7 +443,7 @@ export function PlayerFormDialog({
 
             {/* Weight */}
             <div className="space-y-2">
-              <Label htmlFor="weight_kg">Weight (kg)</Label>
+              <Label htmlFor="weight_kg">{t('players.form.weight')}</Label>
               <Input
                 id="weight_kg"
                 type="number"
@@ -448,7 +458,7 @@ export function PlayerFormDialog({
 
           {/* Preferred Foot */}
           <div className="space-y-2">
-            <Label>Preferred Foot</Label>
+            <Label>{t('players.form.preferredFoot')}</Label>
             <Select
               value={selectedFoot || ''}
               onValueChange={(value) =>
@@ -459,12 +469,12 @@ export function PlayerFormDialog({
               }
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select preferred foot" />
+                <SelectValue placeholder={t('players.form.selectFoot')} />
               </SelectTrigger>
               <SelectContent>
                 {PREFERRED_FOOT.map((foot) => (
                   <SelectItem key={foot.value} value={foot.value}>
-                    {foot.label}
+                    {t(foot.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -481,10 +491,14 @@ export function PlayerFormDialog({
               onClick={() => onOpenChange(false)}
               disabled={isLoading}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading ? 'Saving...' : isEdit ? 'Update Player' : 'Add Player'}
+              {isLoading
+                ? t('common.saving')
+                : isEdit
+                  ? t('players.form.saveEdit')
+                  : t('players.form.saveAdd')}
             </Button>
           </DialogFooter>
         </form>

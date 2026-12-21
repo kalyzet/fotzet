@@ -16,6 +16,7 @@ pub fn routes(route: &mut Router) {
         // Profile & Password
         route.put("/api/v1/auth/profile", profile::update_profile);
         route.put("/api/v1/auth/password", profile::update_password);
+        route.put("/api/v1/auth/locale", profile::update_locale);
 
         // Clubs
         route.get("/api/v1/clubs", clubs::index);

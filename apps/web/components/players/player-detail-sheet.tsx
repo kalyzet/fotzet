@@ -13,8 +13,17 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { PlayerAvatar } from './player-avatar';
-import type { Player, PlayerTransfer } from '@/lib/types/player';
-import { POSITIONS, parseSecondaryPositions, resolveAge, visibleAttributes } from '@/lib/types/player';
+import { useT } from '@/lib/i18n/language-context';
+import { dateTag } from '@/lib/i18n/dates';
+import {
+  footLabel,
+  parseSecondaryPositions,
+  positionLabel,
+  resolveAge,
+  visibleAttributes,
+  type Player,
+  type PlayerTransfer,
+} from '@/lib/types/player';
 import type { Club } from '@/lib/clubs';
 import { getPlayerTransferHistory } from '@/lib/api/players';
 
@@ -35,6 +44,7 @@ export function PlayerDetailSheet({
   onEdit,
   onTransfer,
 }: PlayerDetailSheetProps) {
+  const t = useT();
   const [history, setHistory] = useState<{ playerId: number; rows: PlayerTransfer[] } | null>(
     null
   );
@@ -56,17 +66,16 @@ export function PlayerDetailSheet({
   const historyRows = history && history.playerId === player.id ? history.rows : null;
 
   const clubName = (clubId: number | null) => {
-    if (!clubId) return 'Free Agent';
-    return clubs.find((club) => club.id === clubId)?.name ?? `Klub #${clubId}`;
-  };
-
-  const getPositionLabel = (value: string) => {
-    return POSITIONS.find((p) => p.value === value)?.label || value;
+    if (!clubId) return t('status.free');
+    return (
+      clubs.find((club) => club.id === clubId)?.name ??
+      t('players.groupClubFallback', { id: clubId })
+    );
   };
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '-';
-    return new Date(dateString).toLocaleDateString('id-ID', {
+    return new Date(dateString).toLocaleDateString(dateTag(), {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -83,8 +92,8 @@ export function PlayerDetailSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex flex-col h-full w-full sm:max-w-lg p-6">
         <SheetHeader className="shrink-0 pb-2">
-          <SheetTitle>Detail Pemain</SheetTitle>
-          <SheetDescription>Informasi lengkap pemain dan keanggotaan</SheetDescription>
+          <SheetTitle>{t('players.detail.title')}</SheetTitle>
+          <SheetDescription>{t('players.detail.description')}</SheetDescription>
         </SheetHeader>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-6 pr-1">
@@ -110,14 +119,14 @@ export function PlayerDetailSheet({
                 </Badge>
                 {age !== null && (
                   <Badge variant="outline" className="text-xs">
-                    {age} Tahun
+                    {t('players.ageYears', { age })}
                   </Badge>
                 )}
                 {player.status && (
                   <Badge variant={player.status === 'active' ? 'default' : 'outline'} className="text-xs">
                     {player.status === 'active' && player.club_id
                       ? clubName(player.club_id)
-                      : 'Free Agent'}
+                      : t('status.free')}
                   </Badge>
                 )}
               </div>
@@ -128,24 +137,30 @@ export function PlayerDetailSheet({
 
           {/* Posisi & Informasi Demografis */}
           <div>
-            <h4 className="text-sm font-medium text-muted-foreground mb-3">Posisi &amp; Identitas</h4>
+            <h4 className="text-sm font-medium text-muted-foreground mb-3">
+              {t('players.detail.positionIdentity')}
+            </h4>
             <div className="space-y-2.5">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium text-muted-foreground">Posisi Utama:</span>
+                <span className="text-sm font-medium text-muted-foreground">
+                  {t('players.detail.primaryPosition')}
+                </span>
                 <span className="text-sm font-semibold text-foreground">
-                  {getPositionLabel(player.primary_position)} ({player.primary_position})
+                  {positionLabel(player.primary_position, t)} ({player.primary_position})
                 </span>
               </div>
 
               {secondaryPositions.length > 0 && (
                 <div className="flex items-start gap-2">
                   <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-                  <span className="text-sm font-medium text-muted-foreground">Posisi Lainnya:</span>
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {t('players.detail.otherPositions')}
+                  </span>
                   <div className="flex flex-wrap gap-1">
                     {secondaryPositions.map((pos) => (
                       <Badge key={pos} variant="outline" className="text-xs">
-                        {getPositionLabel(pos)} ({pos})
+                        {positionLabel(pos, t)} ({pos})
                       </Badge>
                     ))}
                   </div>
@@ -155,7 +170,9 @@ export function PlayerDetailSheet({
               {player.nationality && (
                 <div className="flex items-center gap-2">
                   <Globe className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-medium text-muted-foreground">Negara Asal / Nationality:</span>
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {t('players.detail.nationality')}
+                  </span>
                   <span className="text-sm font-medium text-foreground">{player.nationality}</span>
                 </div>
               )}
@@ -166,29 +183,35 @@ export function PlayerDetailSheet({
 
           {/* Fisik & Usia */}
           <div>
-            <h4 className="text-sm font-medium text-muted-foreground mb-3">Atribut Fisik &amp; Usia</h4>
+            <h4 className="text-sm font-medium text-muted-foreground mb-3">
+              {t('players.detail.physical')}
+            </h4>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
                 <div>
-                  <p className="text-xs text-muted-foreground">Tanggal Lahir</p>
+                  <p className="text-xs text-muted-foreground">{t('players.detail.dob')}</p>
                   <p className="text-sm font-medium">{formatDate(player.date_of_birth)}</p>
-                  {age !== null && <p className="text-xs text-muted-foreground">({age} tahun)</p>}
+                  {age !== null && (
+                    <p className="text-xs text-muted-foreground">
+                      {t('players.detail.ageParen', { age })}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <Footprints className="h-4 w-4 text-muted-foreground shrink-0" />
                 <div>
-                  <p className="text-xs text-muted-foreground">Kaki Dominan</p>
-                  <p className="text-sm font-medium capitalize">{player.preferred_foot || '-'}</p>
+                  <p className="text-xs text-muted-foreground">{t('players.detail.foot')}</p>
+                  <p className="text-sm font-medium">{footLabel(player.preferred_foot, t)}</p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <Ruler className="h-4 w-4 text-muted-foreground shrink-0" />
                 <div>
-                  <p className="text-xs text-muted-foreground">Tinggi Badan</p>
+                  <p className="text-xs text-muted-foreground">{t('players.detail.height')}</p>
                   <p className="text-sm font-medium">{player.height_cm ? `${player.height_cm} cm` : '-'}</p>
                 </div>
               </div>
@@ -196,7 +219,7 @@ export function PlayerDetailSheet({
               <div className="flex items-center gap-2">
                 <Weight className="h-4 w-4 text-muted-foreground shrink-0" />
                 <div>
-                  <p className="text-xs text-muted-foreground">Berat Badan</p>
+                  <p className="text-xs text-muted-foreground">{t('players.detail.weight')}</p>
                   <p className="text-sm font-medium">{player.weight_kg ? `${player.weight_kg} kg` : '-'}</p>
                 </div>
               </div>
@@ -208,7 +231,9 @@ export function PlayerDetailSheet({
             <>
               <Separator />
               <div>
-                <h4 className="text-sm font-medium text-muted-foreground mb-3">Atribut Tambahan</h4>
+                <h4 className="text-sm font-medium text-muted-foreground mb-3">
+                  {t('players.detail.extraAttrs')}
+                </h4>
                 <div className="space-y-2 rounded-xl bg-surface p-3 ring-1 ring-border">
                   {visibleAttributes(player.attributes).map(([key, value]) => (
                     <div key={key} className="flex justify-between text-sm">
@@ -227,12 +252,12 @@ export function PlayerDetailSheet({
           <div>
             <h4 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
               <History className="h-4 w-4" />
-              Riwayat Transfer
+              {t('players.detail.transferHistory')}
             </h4>
             {historyRows === null ? (
-              <p className="text-sm text-muted-foreground">Memuat riwayat...</p>
+              <p className="text-sm text-muted-foreground">{t('players.detail.loadingHistory')}</p>
             ) : historyRows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Belum ada catatan transfer</p>
+              <p className="text-sm text-muted-foreground">{t('players.detail.noHistory')}</p>
             ) : (
               <div className="space-y-3">
                 {historyRows.map((transfer) => (
@@ -254,8 +279,8 @@ export function PlayerDetailSheet({
 
           {/* Waktu Pembuatan */}
           <div className="text-xs text-muted-foreground space-y-0.5">
-            <p>Dibuat: {formatDate(player.created_at)}</p>
-            <p>Diperbarui: {formatDate(player.updated_at)}</p>
+            <p>{t('players.detail.created', { date: formatDate(player.created_at) })}</p>
+            <p>{t('players.detail.updated', { date: formatDate(player.updated_at) })}</p>
           </div>
         </div>
 
@@ -263,7 +288,7 @@ export function PlayerDetailSheet({
         <div className="shrink-0 flex gap-2 pt-4 border-t border-border mt-auto">
           {onEdit && (
             <Button onClick={onEdit} className="flex-1">
-              Edit Pemain
+              {t('players.detail.edit')}
             </Button>
           )}
           {onTransfer && (

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { UserPlus } from "lucide-react";
 import { PlayerAvatar } from "@/components/players/player-avatar";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/language-context";
 import { sortByPosition, type Player } from "@/lib/types/player";
 import { findSlotAtPoint } from "./football-pitch";
 
@@ -46,6 +47,7 @@ export function SquadListPanel({
   ballVisible = false,
   onToggleBall,
 }: SquadListPanelProps) {
+  const t = useT();
   const [ghost, setGhost] = React.useState<{
     player: Player;
     x: number;
@@ -138,14 +140,14 @@ export function SquadListPanel({
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">Squad</h3>
+          <h3 className="text-sm font-semibold">{t("squad.title")}</h3>
           <div className="flex items-center gap-1.5">
             {onToggleBall ? (
               <button
                 type="button"
                 onClick={onToggleBall}
                 aria-pressed={ballVisible}
-                title={ballVisible ? "Sembunyikan bola" : "Tampilkan bola"}
+                title={ballVisible ? t("squad.hideBall") : t("squad.showBall")}
                 className={`flex h-7 w-7 overflow-hidden rounded-full transition-all ${
                   ballVisible
                     ? "ring-2 ring-primary shadow-[0_0_10px_rgba(183,243,107,0.6)]"
@@ -170,10 +172,10 @@ export function SquadListPanel({
                 disabled={opponentCount >= MAX_OPPONENTS}
                 title={
                   opponentCount >= MAX_OPPONENTS
-                    ? "Maksimal 11 bidak lawan"
-                    : "Tambah bidak lawan"
+                    ? t("squad.addOpponentMax")
+                    : t("squad.addOpponent")
                 }
-                aria-label="Tambah bidak lawan"
+                aria-label={t("squad.addOpponent")}
               >
                 <UserPlus aria-hidden />
               </Button>
@@ -184,19 +186,19 @@ export function SquadListPanel({
           </div>
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          {hint ?? "Seret pemain ke bidak di lapangan"}
+          {hint ?? t("squad.defaultHint")}
         </p>
 
         {isDropZone ? (
           <p className="mt-2 rounded-lg bg-primary/10 px-2 py-1.5 text-center text-[11px] font-medium text-primary">
-            Lepas di sini untuk mengosongkan bidak
+            {t("squad.dropHere")}
           </p>
         ) : null}
 
         <div className="mt-3 max-h-[560px] space-y-1.5 overflow-y-auto pr-1">
           {sortedPlayers.length === 0 ? (
             <p className="rounded-lg bg-surface px-3 py-4 text-center text-xs text-muted-foreground">
-              Semua pemain sudah di lapangan.
+              {t("squad.allOnPitch")}
             </p>
           ) : (
             sortedPlayers.map((player) => (

@@ -4,6 +4,7 @@ import { ChevronDown, Users } from 'lucide-react';
 import { cn } from 'cn';
 import { ClubLogo } from '@/components/clubs/club-logo';
 import { PlayerTable, type PlayerSort } from './player-table';
+import { useT } from '@/lib/i18n/language-context';
 import type { Player } from '@/lib/types/player';
 
 export interface PlayerGroup {
@@ -36,6 +37,7 @@ export function PlayerGroupList({
   sort,
   onSortChange,
 }: PlayerGroupListProps) {
+  const t = useT();
   return (
     <div className="space-y-3">
       {groups.map((group) => {
@@ -65,7 +67,7 @@ export function PlayerGroupList({
                   {group.label}
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  {group.players.length} pemain
+                  {t('clubs.detail.playerCount', { count: group.players.length })}
                 </span>
               </span>
               <ChevronDown

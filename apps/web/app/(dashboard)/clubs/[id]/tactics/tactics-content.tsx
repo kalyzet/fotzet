@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { fetchClub, type Club } from "@/lib/clubs";
 import { fetchTactics, createTactic, deleteTactic, duplicateTactic, type Tactic } from "@/lib/tactics";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useT } from "@/lib/i18n/language-context";
 import { toast } from "sonner";
 
 type Status =
@@ -21,6 +22,7 @@ type Status =
   | { kind: "ready"; club: Club; tactics: Tactic[] };
 
 export function TacticsContent({ id }: { id: string }) {
+  const t = useT();
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTacticName, setNewTacticName] = useState("");
@@ -48,39 +50,39 @@ export function TacticsContent({ id }: { id: string }) {
         category: newTacticCategory,
         description: newTacticDesc || null,
       });
-      toast.success("Tactic berhasil dibuat");
+      toast.success(t("tactics.created"));
       setShowCreateModal(false);
       setNewTacticName("");
       setNewTacticDesc("");
       load();
     } catch {
-      toast.error("Gagal membuat tactic");
+      toast.error(t("tactics.createFailed"));
     }
   };
 
   const handleDelete = async (tacticId: number, name: string) => {
-    const proceed = await confirm("Tindakan ini tidak dapat dibatalkan.", {
-      title: `Hapus taktik "${name}"?`,
-      confirmLabel: "Hapus",
+    const proceed = await confirm(t("tactics.deleteDesc"), {
+      title: t("tactics.deleteTitle", { name }),
+      confirmLabel: t("common.delete"),
       destructive: true,
     });
     if (!proceed) return;
     try {
       await deleteTactic(tacticId);
-      toast.success("Tactic berhasil dihapus");
+      toast.success(t("tactics.deleted"));
       load();
     } catch {
-      toast.error("Gagal menghapus tactic");
+      toast.error(t("tactics.deleteFailed"));
     }
   };
 
   const handleDuplicate = async (tacticId: number) => {
     try {
       await duplicateTactic(tacticId);
-      toast.success("Tactic berhasil digandakan");
+      toast.success(t("tactics.duplicated"));
       load();
     } catch {
-      toast.error("Gagal menggandakan tactic");
+      toast.error(t("tactics.duplicateFailed"));
     }
   };
 
@@ -100,11 +102,11 @@ export function TacticsContent({ id }: { id: string }) {
     return (
       <EmptyState
         icon={Shield}
-        title="Gagal memuat tactics"
-        description="Terjadi kesalahan saat memuat data tactical workspace."
+        title={t("tactics.loadFailedTitle")}
+        description={t("tactics.loadFailedDesc")}
         action={
           <Button variant="outline" render={<Link href={`/clubs/${id}`} />}>
-            Kembali ke Detail Club
+            {t("tactics.backToDetail")}
           </Button>
         }
       />
@@ -122,16 +124,16 @@ export function TacticsContent({ id }: { id: string }) {
         className="mb-5 -ml-2.5"
       >
         <ArrowLeft aria-hidden />
-        Kembali ke {club.name}
+        {t("tactics.backToClub", { name: club.name })}
       </Button>
 
       <PageHeader
         title="Tactical Workspace"
-        description={`Rancang skenario pergerakan dan strategi taktik untuk ${club.name}`}
+        description={t("tactics.description", { name: club.name })}
         actions={
           <Button onClick={() => setShowCreateModal(true)}>
             <Plus aria-hidden />
-            Buat Taktik Baru
+            {t("tactics.new")}
           </Button>
         }
       />
@@ -139,41 +141,41 @@ export function TacticsContent({ id }: { id: string }) {
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <form onSubmit={handleCreate} className="w-full max-w-md rounded-2xl bg-card p-6 ring-1 ring-foreground/10 space-y-4">
-            <h3 className="font-semibold text-lg">Buat Taktik Baru</h3>
+            <h3 className="font-semibold text-lg">{t("tactics.new")}</h3>
             <div className="space-y-2">
-              <Label htmlFor="tactic-name">Nama Taktik</Label>
+              <Label htmlFor="tactic-name">{t("tactics.nameLabel")}</Label>
               <Input
                 id="tactic-name"
                 value={newTacticName}
                 onChange={(e) => setNewTacticName(e.target.value)}
-                placeholder="mis. High Pressing & Counter"
+                placeholder={t("tactics.namePlaceholder")}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="tactic-category">Kategori</Label>
+              <Label htmlFor="tactic-category">{t("tactics.categoryLabel")}</Label>
               <Input
                 id="tactic-category"
                 value={newTacticCategory}
                 onChange={(e) => setNewTacticCategory(e.target.value)}
-                placeholder="mis. Attacking, Defending, Set Piece"
+                placeholder={t("tactics.categoryPlaceholder")}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="tactic-desc">Deskripsi</Label>
+              <Label htmlFor="tactic-desc">{t("tactics.descLabel")}</Label>
               <Input
                 id="tactic-desc"
                 value={newTacticDesc}
                 onChange={(e) => setNewTacticDesc(e.target.value)}
-                placeholder="Catatan strategi..."
+                placeholder={t("tactics.descPlaceholder")}
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setShowCreateModal(false)}>
-                Batal
+                {t("common.cancel")}
               </Button>
-              <Button type="submit">Simpan</Button>
+              <Button type="submit">{t("common.save")}</Button>
             </div>
           </form>
         </div>
@@ -182,32 +184,32 @@ export function TacticsContent({ id }: { id: string }) {
       {tactics.length === 0 ? (
         <EmptyState
           icon={Goal}
-          title="Belum ada rencana taktik"
-          description="Buat rencana taktik pertama Anda untuk mulai menyusun skenario di Tactical Workspace."
+          title={t("tactics.emptyTitle")}
+          description={t("tactics.emptyDesc")}
           action={
             <Button onClick={() => setShowCreateModal(true)}>
               <Plus aria-hidden />
-              Buat Taktik Baru
+              {t("tactics.new")}
             </Button>
           }
         />
       ) : (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {tactics.map((t) => (
+          {tactics.map((tactic) => (
             <div
-              key={t.id}
+              key={tactic.id}
               className="group flex flex-col justify-between rounded-2xl bg-card p-6 ring-1 ring-foreground/10 transition-all hover:ring-foreground/20 space-y-4"
             >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold text-foreground text-lg">{t.name}</h3>
-                  <Badge variant="outline">{t.category}</Badge>
+                  <h3 className="font-semibold text-foreground text-lg">{tactic.name}</h3>
+                  <Badge variant="outline">{tactic.category}</Badge>
                 </div>
-                {t.description && (
-                  <p className="text-xs text-muted-foreground line-clamp-2">{t.description}</p>
+                {tactic.description && (
+                  <p className="text-xs text-muted-foreground line-clamp-2">{tactic.description}</p>
                 )}
                 <p className="text-xs text-muted-foreground pt-1">
-                  {t.scenarios.length} Skenario tersimpan
+                  {t("tactics.scenarioCount", { count: tactic.scenarios.length })}
                 </p>
               </div>
 
@@ -215,26 +217,26 @@ export function TacticsContent({ id }: { id: string }) {
                 <Button
                   variant="default"
                   size="sm"
-                  render={<Link href={`/clubs/${club.id}/tactics/${t.id}/workspace`} />}
+                  render={<Link href={`/clubs/${club.id}/tactics/${tactic.id}/workspace`} />}
                 >
                   <Edit3 className="h-4 w-4 mr-1.5" />
-                  Buka Workspace
+                  {t("clubs.detail.openWorkspace")}
                 </Button>
                 <div className="flex items-center gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => handleDuplicate(t.id)}
-                    title="Gandakan"
+                    onClick={() => handleDuplicate(tactic.id)}
+                    title={t("tactics.duplicate")}
                   >
                     <Copy className="h-4 w-4" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => handleDelete(t.id, t.name)}
+                    onClick={() => handleDelete(tactic.id, tactic.name)}
                     className="text-destructive hover:text-destructive"
-                    title="Hapus"
+                    title={t("common.delete")}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

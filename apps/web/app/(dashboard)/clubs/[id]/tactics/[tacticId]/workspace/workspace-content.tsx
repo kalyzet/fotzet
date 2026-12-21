@@ -15,6 +15,7 @@ import type { Player } from "@/lib/types/player";
 import { SquadListPanel } from "@/components/formations/squad-list-panel";
 import { TacticalBoard } from "@/components/tactics/tactical-board";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useT } from "@/lib/i18n/language-context";
 import { toast } from "sonner";
 
 const MAX_STEPS = 10;
@@ -47,6 +48,7 @@ function withMirroredLive(d: TacticalDocumentJson, stepIndex: number): TacticalD
 }
 
 export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticId: string }) {
+  const t = useT();
   const [club, setClub] = useState<Club | null>(null);
   const [tactic, setTactic] = useState<Tactic | null>(null);
   const [squad, setSquad] = useState<Player[]>([]);
@@ -103,10 +105,10 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
         setLoading(false);
       })
       .catch(() => {
-        toast.error("Gagal memuat tactical workspace");
+        toast.error(t("workspace.loadFailed"));
         setLoading(false);
       });
-  }, [id, tacticId, setCurrentStepIndex]);
+  }, [id, tacticId, setCurrentStepIndex, t]);
 
   useEffect(() => {
     loadData();
@@ -139,10 +141,10 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
   const handleSelectScenario = async (scenario: Scenario) => {
     if (scenario.id === activeScenarioId) return;
     if (isDirty) {
-      const proceed = await confirm(
-        "Anda memiliki perubahan yang belum disimpan. Pindah skenario tanpa menyimpan?",
-        { title: "Perubahan belum disimpan", confirmLabel: "Pindah tanpa simpan" }
-      );
+      const proceed = await confirm(t("workspace.unsavedMessage"), {
+        title: t("workspace.unsavedTitle"),
+        confirmLabel: t("workspace.switchNoSave"),
+      });
       if (!proceed) return;
     }
     setActiveScenarioId(scenario.id);
@@ -154,7 +156,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
       // Posisi bidak tidak meluncur antar skenario — lompat instan ke Langkah 1.
       jumpInstantly(0);
     } catch {
-      toast.error("Gagal memuat dokumen skenario");
+      toast.error(t("workspace.loadDocFailed"));
     }
   };
 
@@ -163,37 +165,37 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     if (!newScenarioName.trim()) return;
     try {
       const scenario = await createScenario(tacticId, newScenarioName);
-      toast.success("Skenario berhasil dibuat");
+      toast.success(t("workspace.scenarioCreated"));
       setNewScenarioName("");
       const updatedTactic = await fetchTactic(tacticId);
       setTactic(updatedTactic);
       handleSelectScenario(scenario);
     } catch {
-      toast.error("Gagal membuat skenario");
+      toast.error(t("workspace.scenarioCreateFailed"));
     }
   };
 
   const handleDeleteScenario = async (scenarioId: number) => {
     if (!tactic || tactic.scenarios.length <= 1) {
-      toast.error("Taktik harus memiliki minimal 1 skenario");
+      toast.error(t("workspace.minOneScenario"));
       return;
     }
-    const proceed = await confirm("Tindakan ini tidak dapat dibatalkan.", {
-      title: "Hapus skenario ini?",
-      confirmLabel: "Hapus",
+    const proceed = await confirm(t("tactics.deleteDesc"), {
+      title: t("workspace.deleteScenarioTitle"),
+      confirmLabel: t("common.delete"),
       destructive: true,
     });
     if (!proceed) return;
     try {
       await deleteScenario(scenarioId);
-      toast.success("Skenario dihapus");
+      toast.success(t("workspace.scenarioDeleted"));
       const updatedTactic = await fetchTactic(tacticId);
       setTactic(updatedTactic);
       if (activeScenarioId === scenarioId) {
         handleSelectScenario(updatedTactic.scenarios[0]!);
       }
     } catch {
-      toast.error("Gagal menghapus skenario");
+      toast.error(t("workspace.scenarioDeleteFailed"));
     }
   };
 
@@ -216,12 +218,14 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
 
     try {
       await updateScenario(id, { name });
-      setTactic((t) =>
-        t ? { ...t, scenarios: t.scenarios.map((s) => (s.id === id ? { ...s, name } : s)) } : t
+      setTactic((prev) =>
+        prev
+          ? { ...prev, scenarios: prev.scenarios.map((s) => (s.id === id ? { ...s, name } : s)) }
+          : prev
       );
-      toast.success("Nama skenario diperbarui");
+      toast.success(t("workspace.scenarioRenamed"));
     } catch {
-      toast.error("Gagal mengubah nama skenario");
+      toast.error(t("workspace.scenarioRenameFailed"));
     }
   };
 
@@ -236,10 +240,10 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     try {
       await updateDocument(activeScenarioId, payload);
       setDoc(payload);
-      toast.success("Dokumen taktik berhasil disimpan");
+      toast.success(t("workspace.docSaved"));
       setIsDirty(false);
     } catch {
-      toast.error("Gagal menyimpan dokumen taktik");
+      toast.error(t("workspace.docSaveFailed"));
     }
   };
 
@@ -253,7 +257,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
-    toast.success("Dokumen taktik berhasil diekspor ke JSON");
+    toast.success(t("workspace.docExported"));
   };
 
   // Semua edit bidak pemain/lawan/bola ditulis ke Langkah (frame) yang
@@ -431,10 +435,10 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
   const occupiedCount = steps.filter((s) => isStepOccupied(s)).length;
   const playDurationSec = Math.max(0, (occupiedCount - 1) * (STEP_INTERVAL_MS / 1000));
   const nextStepTitle = !currentOccupied
-    ? "Isi langkah ini dengan minimal 1 bidak (pemain/lawan) dulu"
+    ? t("workspace.fillStepFirst")
     : isAtLastStep && steps.length >= MAX_STEPS
-      ? "Maksimal 10 langkah"
-      : "Langkah berikutnya";
+      ? t("workspace.maxSteps")
+      : t("workspace.nextStep");
 
   /**
    * Geser manual 1 langkah (presentasi, read-only): bebas maju/mundur tanpa
@@ -458,9 +462,9 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
           {/* Header + kontrol playback */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
             <div>
-              <h2 className="text-xl font-bold">{tactic.name} — Presentation Mode</h2>
+              <h2 className="text-xl font-bold">{tactic.name} — {t("workspace.presentationMode")}</h2>
               <p className="text-sm text-white/70">
-                Skenario: {activeScenario?.name} • Langkah {safeIndex + 1}/{steps.length}
+                {t("workspace.scenarioLabel")} {activeScenario?.name} • {t("workspace.stepOf", { i: safeIndex + 1, n: steps.length })}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -471,8 +475,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 className="h-9 w-9 border-white/20 bg-white/10 text-white hover:bg-white/20"
                 disabled={safeIndex === 0}
                 onClick={() => presentStep(-1)}
-                title="Langkah sebelumnya"
-                aria-label="Langkah sebelumnya"
+                title={t("workspace.prevStep")}
+                aria-label={t("workspace.prevStep")}
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -482,8 +486,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 className="h-9 w-9 border-white/20 bg-white/10 text-white hover:bg-white/20"
                 disabled={isAtLastStep}
                 onClick={() => presentStep(1)}
-                title="Langkah berikutnya"
-                aria-label="Langkah berikutnya"
+                title={t("workspace.nextStep")}
+                aria-label={t("workspace.nextStep")}
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -501,7 +505,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 ) : (
                   <Play className="mr-1.5 h-4 w-4" />
                 )}
-                {isPlaying && playDirection === 1 ? "Jeda" : "Putar"}
+                {isPlaying && playDirection === 1 ? t("workspace.pause") : t("workspace.play")}
               </Button>
 
               {/* Putar mundur / jeda */}
@@ -515,7 +519,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 ) : (
                   <Rewind className="mr-1.5 h-4 w-4" />
                 )}
-                {isPlaying && playDirection === -1 ? "Jeda" : "Mundur"}
+                {isPlaying && playDirection === -1 ? t("workspace.pause") : t("workspace.rewind")}
               </Button>
 
               {/* Reset ke Langkah 1 (lompat instan) */}
@@ -523,7 +527,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 variant="outline"
                 className="border-white/20 bg-white/10 text-white hover:bg-white/20"
                 onClick={handleReset}
-                title="Kembali ke Langkah 1"
+                title={t("workspace.backToStep1")}
               >
                 <RotateCcw className="mr-1.5 h-4 w-4" />
                 Reset
@@ -536,8 +540,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 size="icon"
                 className="text-white hover:bg-white/10"
                 onClick={() => setIsPresentationMode(false)}
-                title="Tutup presentasi"
-                aria-label="Tutup presentasi"
+                title={t("workspace.closePresentation")}
+                aria-label={t("workspace.closePresentation")}
               >
                 <X className="h-6 w-6" />
               </Button>
@@ -563,7 +567,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
           {doc.instructions.length > 0 && (
             <div className="border-t border-white/10 pt-4">
               <div className="mx-auto w-full max-w-lg rounded-xl bg-black/60 p-4 text-sm text-white/90">
-                <p className="mb-1 font-semibold text-emerald-400">Instruksi:</p>
+                <p className="mb-1 font-semibold text-emerald-400">{t("workspace.instructionsLabel")}</p>
                 <p>{doc.instructions[safeIndex % doc.instructions.length]?.text || doc.instructions[0]?.text}</p>
               </div>
             </div>
@@ -581,7 +585,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
             render={<Link href={`/clubs/${club.id}/tactics`} />}
           >
             <ArrowLeft aria-hidden />
-            Kembali
+            {t("common.back")}
           </Button>
           <div className="h-4 w-px bg-foreground/10" />
           <div>
@@ -604,17 +608,17 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
             onClick={() => setIsPresentationMode(true)}
           >
             <Maximize2 aria-hidden className="mr-1.5 h-4 w-4" />
-            Mode Presentasi
+            {t("workspace.presentationMode")}
           </Button>
           {isDirty && (
             <span className="flex items-center gap-1.5 text-xs text-amber-500 font-medium">
               <AlertCircle className="h-4 w-4" />
-              Perubahan belum disimpan
+              {t("workspace.unsavedTitle")}
             </span>
           )}
           <Button onClick={handleSave} disabled={!isDirty}>
             <Save aria-hidden className="mr-1.5 h-4 w-4" />
-            Simpan Taktik
+            {t("workspace.saveTactic")}
           </Button>
         </div>
       </div>
@@ -624,7 +628,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
         {/* Left Panel: Skenario, Instruksi Taktik, Pengaturan Skenario */}
         <div className="space-y-6">
           <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-4">
-            <h2 className="font-semibold text-section">Skenario</h2>
+            <h2 className="font-semibold text-section">{t("workspace.scenarios")}</h2>
             <div className="flex flex-wrap gap-2">
               {tactic.scenarios.map((s) => {
                 const isActive = s.id === activeScenarioId;
@@ -658,7 +662,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                         onFocus={(e) => e.target.select()}
                         autoFocus
                         maxLength={50}
-                        aria-label="Nama skenario"
+                        aria-label={t("workspace.scenarioNameAria")}
                         className="w-36 rounded-md bg-background px-2 py-0.5 text-sm font-medium text-foreground outline-none ring-1 ring-foreground/20"
                       />
                     ) : (
@@ -668,7 +672,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                       <>
                         <span
                           onClick={(e) => startRenameScenario(e, s)}
-                          title="Rename skenario"
+                          title={t("workspace.renameScenario")}
                           className="ml-1 inline-flex cursor-pointer items-center hover:opacity-70"
                         >
                           <Pencil className="h-3.5 w-3.5" aria-hidden />
@@ -694,19 +698,19 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
               <Input
                 value={newScenarioName}
                 onChange={(e) => setNewScenarioName(e.target.value)}
-                placeholder="Nama Skenario Baru..."
+                placeholder={t("workspace.newScenarioPlaceholder")}
                 className="h-9 min-w-0 flex-1"
                 maxLength={50}
               />
               <Button type="submit" variant="outline" size="sm" className="h-9 shrink-0">
                 <Plus className="h-4 w-4 mr-1" />
-                Tambah Skenario
+                {t("workspace.addScenario")}
               </Button>
             </form>
           </section>
 
           <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-4">
-            <h2 className="font-semibold text-section">Instruksi Taktik</h2>
+            <h2 className="font-semibold text-section">{t("workspace.instructions")}</h2>
             <div className="space-y-2">
               <form
                 onSubmit={(e) => {
@@ -720,14 +724,14 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 }}
                 className="flex gap-2"
               >
-                <Input name="instructionText" placeholder="Tambah instruksi (mis. Pressing ketat)..." required />
-                <Button type="submit" size="sm">Tambah</Button>
+                <Input name="instructionText" placeholder={t("workspace.instructionPlaceholder")} required />
+                <Button type="submit" size="sm">{t("common.add")}</Button>
               </form>
             </div>
 
             <div className="space-y-2 max-h-60 overflow-y-auto">
               {doc.instructions.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic">Belum ada instruksi taktik ditambahkan.</p>
+                <p className="text-xs text-muted-foreground italic">{t("workspace.noInstructions")}</p>
               ) : (
                 doc.instructions.map((ins, idx) => (
                   <div key={ins.id} className="flex items-center justify-between rounded-xl bg-surface p-3 text-xs">
@@ -750,11 +754,11 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
           </section>
 
           <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-4">
-            <h2 className="font-semibold text-section">Pengaturan Skenario</h2>
+            <h2 className="font-semibold text-section">{t("workspace.scenarioSettings")}</h2>
             <div className="space-y-3 text-xs text-muted-foreground">
-              <p>Skenario aktif: <strong className="text-foreground">{activeScenario?.name}</strong></p>
-              <p>Total skenario dalam taktik ini: <strong className="text-foreground">{tactic.scenarios.length}</strong></p>
-              <p>Jumlah pemain skuad terhubung: <strong className="text-foreground">{squad.length}</strong></p>
+              <p>{t("workspace.activeScenario")} <strong className="text-foreground">{activeScenario?.name}</strong></p>
+              <p>{t("workspace.totalScenarios")} <strong className="text-foreground">{tactic.scenarios.length}</strong></p>
+              <p>{t("workspace.squadCount")} <strong className="text-foreground">{squad.length}</strong></p>
             </div>
           </section>
         </div>
@@ -771,13 +775,13 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                   className="h-7 w-7"
                   disabled={safeIndex === 0}
                   onClick={goPrev}
-                  title="Langkah sebelumnya"
-                  aria-label="Langkah sebelumnya"
+                  title={t("workspace.prevStep")}
+                  aria-label={t("workspace.prevStep")}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <span className="text-sm font-medium">
-                  Langkah {safeIndex + 1}{" "}
+                  {t("workspace.step")} {safeIndex + 1}{" "}
                   <span className="text-muted-foreground">/ {steps.length}</span>
                 </span>
                 <Button
@@ -787,7 +791,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                   disabled={!canGoNext}
                   onClick={goNext}
                   title={nextStepTitle}
-                  aria-label="Langkah berikutnya"
+                  aria-label={t("workspace.nextStep")}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
@@ -812,8 +816,8 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
             <SquadListPanel
               players={availablePlayers}
               assignedCount={pieces.length}
-              badgeLabel={`${pieces.length} di lapangan`}
-              hint="Seret pemain ke lapangan untuk menempatkan bidak"
+              badgeLabel={t("workspace.onPitchBadge", { count: pieces.length })}
+              hint={t("workspace.boardHint")}
               activeDragPlayerId={activeDragPlayerId}
               onDragStateChange={setActiveDragPlayerId}
               onDropOnBoard={handleDropPlayerToBoard}
@@ -837,13 +841,13 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 ) : (
                   <Play className="h-4 w-4 mr-1.5" />
                 )}
-                {isPlaying && playDirection === 1 ? "Jeda" : "Putar"}
+                {isPlaying && playDirection === 1 ? t("workspace.pause") : t("workspace.play")}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleReset}
-                title="Kembali ke Langkah 1"
+                title={t("workspace.backToStep1")}
               >
                 <RotateCcw className="h-4 w-4 mr-1.5" />
                 Reset
@@ -851,7 +855,7 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
             </div>
 
             <div className="flex items-center gap-3 flex-1 max-w-xs px-4">
-              <span className="text-xs font-mono text-muted-foreground">Langkah {safeIndex + 1}/{steps.length}</span>
+              <span className="text-xs font-mono text-muted-foreground">{t("workspace.stepOf", { i: safeIndex + 1, n: steps.length })}</span>
               <input
                 type="range"
                 min="1"
@@ -859,11 +863,11 @@ export function TacticalWorkspaceContent({ id, tacticId }: { id: string; tacticI
                 value={safeIndex + 1}
                 onChange={(e) => setCurrentStepIndex(Number(e.target.value) - 1)}
                 className="w-full accent-primary cursor-pointer"
-                aria-label="Geser langkah"
+                aria-label={t("workspace.stepSliderAria")}
               />
             </div>
 
-            <span className="text-xs text-muted-foreground">Durasi: {playDurationSec.toFixed(1)}s</span>
+            <span className="text-xs text-muted-foreground">{t("workspace.duration", { sec: playDurationSec.toFixed(1) })}</span>
           </div>
         </div>
       </div>

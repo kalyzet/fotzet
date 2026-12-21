@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import type { MessageKey } from "./i18n/language-context";
 
 export interface FormationPosition {
   id?: number;
@@ -36,7 +37,7 @@ export interface FormationInput {
 export interface FormationTemplate {
   code: string;
   name: string;
-  description: string;
+  descriptionKey: MessageKey;
   positions: { position_code: string; x: number; y: number }[];
 }
 
@@ -44,7 +45,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-3-3",
     name: "4-3-3 Attacking",
-    description: "Formasi seimbang dengan tiga penyerang dan tiga gelandang.",
+    descriptionKey: "formationTpl.4-3-3",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -62,7 +63,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-4-2",
     name: "4-4-2 Classic",
-    description: "Formasi klasik dengan dua penyerang dan dua barisan empat pemain.",
+    descriptionKey: "formationTpl.4-4-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -80,7 +81,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-2-3-1",
     name: "4-2-3-1 Modern",
-    description: "Formasi modern dengan double pivot dan tiga gelandang serang.",
+    descriptionKey: "formationTpl.4-2-3-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -98,7 +99,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-5-2",
     name: "3-5-2 Wingback",
-    description: "Formasi dengan tiga bek tengah dan dua wingback agresif.",
+    descriptionKey: "formationTpl.3-5-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -116,7 +117,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-4-3",
     name: "3-4-3 Diamond",
-    description: "Formasi ofensif dengan tiga penyerang sejajar.",
+    descriptionKey: "formationTpl.3-4-3",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -134,7 +135,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "5-3-2",
     name: "5-3-2 Defensive",
-    description: "Formasi bertahan kuat dengan lima bek di lini belakang.",
+    descriptionKey: "formationTpl.5-3-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RWB", x: 90, y: 65 },
@@ -152,7 +153,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-1-4-1",
     name: "4-1-4-1 Control",
-    description: "Formasi penguasaan bola dengan gelandang bertahan tunggal.",
+    descriptionKey: "formationTpl.4-1-4-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -170,7 +171,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-3-2-1",
     name: "4-3-2-1 Christmas Tree",
-    description: "Formasi pohon natal dengan tiga gelandang tengah dan dua trequartista.",
+    descriptionKey: "formationTpl.4-3-2-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -188,7 +189,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-1-2-1-2",
     name: "4-1-2-1-2 Diamond Narrow",
-    description: "Formasi diamond sempit dengan gelandang bertahan dan penyerang ganda.",
+    descriptionKey: "formationTpl.4-1-2-1-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -206,7 +207,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-2-4-1",
     name: "3-2-4-1 Positional",
-    description: "Formasi taktik posisi modern dengan double pivot dan kuartet penyerang.",
+    descriptionKey: "formationTpl.3-2-4-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -224,7 +225,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "5-4-1",
     name: "5-4-1 Flat",
-    description: "Formasi sangat rapat dengan lima bek dan empat gelandang sejajar.",
+    descriptionKey: "formationTpl.5-4-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RWB", x: 90, y: 65 },
@@ -242,7 +243,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-5-1",
     name: "4-5-1 Flat",
-    description: "Formasi solid lini tengah mendominasi lapangan.",
+    descriptionKey: "formationTpl.4-5-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -260,7 +261,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-4-1-1",
     name: "4-4-1-1 Second Striker",
-    description: "Formasi 4-4-1-1 dengan second striker di belakang penyerang utama.",
+    descriptionKey: "formationTpl.4-4-1-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -278,7 +279,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-2-2-2",
     name: "4-2-2-2 Magic Rectangle",
-    description: "Formasi dengan dua gelandang bertahan dan empat pemain di lini depan.",
+    descriptionKey: "formationTpl.4-2-2-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -296,7 +297,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-2-4",
     name: "4-2-4 Ultra Attacking",
-    description: "Formasi sangat menyerang dengan empat penyerang murni.",
+    descriptionKey: "formationTpl.4-2-4",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -314,7 +315,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-4-2-1",
     name: "3-4-2-1 Fluid Attack",
-    description: "Formasi fleksibel dengan dua penyerang lubang di belakang striker.",
+    descriptionKey: "formationTpl.3-4-2-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -332,7 +333,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-4-1-2",
     name: "3-4-1-2 Central Overload",
-    description: "Formasi tiga bek dengan trequartista dan dua penyerang tajam.",
+    descriptionKey: "formationTpl.3-4-1-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -350,7 +351,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-3-1-2",
     name: "4-3-1-2 Balanced Diamond",
-    description: "Formasi empat bek, tiga gelandang tengah, satu CAM dan dua penyerang.",
+    descriptionKey: "formationTpl.4-3-1-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -368,7 +369,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "5-2-3",
     name: "5-2-3 Counter Attack",
-    description: "Formasi serangan balik cepat dengan tiga penyerang depan.",
+    descriptionKey: "formationTpl.5-2-3",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RWB", x: 90, y: 65 },
@@ -386,7 +387,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "5-2-2-1",
     name: "5-2-2-1 Solid Blocks",
-    description: "Formasi blok pertahanan lima pemain dengan dua gelandang dan dua winger.",
+    descriptionKey: "formationTpl.5-2-2-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RWB", x: 90, y: 65 },
@@ -404,7 +405,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-2-1-3",
     name: "4-2-1-3 Trident Attack",
-    description: "Formasi menyerang dengan double pivot, satu playmaker dan tiga penyerang.",
+    descriptionKey: "formationTpl.4-2-1-3",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -422,7 +423,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-1-2-3",
     name: "4-1-2-3 Fluid Midfield",
-    description: "Formasi 4-1-2-3 dengan satu gelandang jangkar dan dua gelandang tengah.",
+    descriptionKey: "formationTpl.4-1-2-3",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -440,7 +441,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-1-4-2",
     name: "3-1-4-2 Width & Depth",
-    description: "Formasi tiga bek dengan gelandang bertahan tunggal dan empat gelandang sejajar.",
+    descriptionKey: "formationTpl.3-1-4-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -458,7 +459,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-1-3-2",
     name: "4-1-3-2 Direct Attack",
-    description: "Formasi menyerang langsung dengan tiga gelandang serang dan dua striker.",
+    descriptionKey: "formationTpl.4-1-3-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -476,7 +477,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "4-1-2-2-1",
     name: "4-1-2-2-1 Double Wide",
-    description: "Formasi modern dengan gelandang jangkar, dua CM, dua winger dan striker tunggal.",
+    descriptionKey: "formationTpl.4-1-2-2-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RB", x: 85, y: 72 },
@@ -494,7 +495,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-3-4",
     name: "3-3-4 Ultra Offensive",
-    description: "Formasi sangat menyerang dengan tiga bek, tiga gelandang, dan empat penyerang.",
+    descriptionKey: "formationTpl.3-3-4",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -512,7 +513,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-3-3-1",
     name: "3-3-3-1 Bielsa Style",
-    description: "Formasi intensitas tinggi dengan tiga gelandang serang sejajar.",
+    descriptionKey: "formationTpl.3-3-3-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -530,7 +531,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "5-3-1-1",
     name: "5-3-1-1 Counter Shield",
-    description: "Formasi bertahan lima pemain dengan second striker di belakang target man.",
+    descriptionKey: "formationTpl.5-3-1-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "RWB", x: 90, y: 65 },
@@ -548,7 +549,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-3-2-2",
     name: "3-3-2-2 Double Duet",
-    description: "Formasi unik dengan dua gelandang serang dan dua penyerang.",
+    descriptionKey: "formationTpl.3-3-2-2",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -566,7 +567,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "3-5-1-1",
     name: "3-5-1-1 Compact",
-    description: "Formasi solid lini tengah dengan lima gelandang dan satu penyerang tunggal.",
+    descriptionKey: "formationTpl.3-5-1-1",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 75, y: 75 },
@@ -584,7 +585,7 @@ export const DEFAULT_FORMATION_TEMPLATES: FormationTemplate[] = [
   {
     code: "2-3-2-3",
     name: "2-3-2-3 Pyramid Method",
-    description: "Formasi klasik piramida modern dengan 2 bek dan lini depan kuasi-winger.",
+    descriptionKey: "formationTpl.2-3-2-3",
     positions: [
       { position_code: "GK", x: 50, y: 92 },
       { position_code: "CB", x: 65, y: 78 },

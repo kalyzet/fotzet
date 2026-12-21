@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchClub, type Club } from "@/lib/clubs";
+import { useT } from "@/lib/i18n/language-context";
 
 type Status =
   | { kind: "loading" }
@@ -16,6 +17,7 @@ type Status =
   | { kind: "ready"; club: Club };
 
 export function EditClubContent({ id }: { id: string }) {
+  const t = useT();
   const [status, setStatus] = useState<Status>({ kind: "loading" });
 
   const load = useCallback(() => {
@@ -34,7 +36,7 @@ export function EditClubContent({ id }: { id: string }) {
 
   if (status.kind === "loading") {
     return (
-      <div role="status" aria-label="Memuat club" className="space-y-5">
+      <div role="status" aria-label={t("clubs.detail.loadingAria")} className="space-y-5">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-72 max-w-full" />
         <Skeleton className="h-72 max-w-2xl rounded-2xl" />
@@ -52,19 +54,17 @@ export function EditClubContent({ id }: { id: string }) {
           className="mb-5 -ml-2.5"
         >
           <ArrowLeft aria-hidden />
-          Kembali ke Clubs
+          {t("clubs.detail.back")}
         </Button>
         <EmptyState
           icon={Shield}
-          title={status.notFound ? "Club tidak ditemukan" : "Gagal memuat club"}
+          title={status.notFound ? t("clubs.detail.notFoundTitle") : t("empty.loadFailedTitle")}
           description={
-            status.notFound
-              ? "Club ini mungkin sudah dihapus atau bukan milik Anda."
-              : "Tidak dapat terhubung ke server. Periksa lalu coba lagi."
+            status.notFound ? t("clubs.detail.notFoundDesc") : t("empty.loadFailedDesc")
           }
           action={
             <Button variant="outline" render={<Link href="/clubs" />}>
-              Lihat Semua Club
+              {t("clubs.detail.seeAllClubs")}
             </Button>
           }
         />
@@ -81,11 +81,11 @@ export function EditClubContent({ id }: { id: string }) {
         className="mb-5 -ml-2.5"
       >
         <ArrowLeft aria-hidden />
-        Kembali ke Club
+        {t("clubs.edit.back")}
       </Button>
       <PageHeader
-        title="Edit Club"
-        description={`Perbarui data ${status.club.name}.`}
+        title={t("clubs.edit.title")}
+        description={t("clubs.edit.description", { name: status.club.name })}
       />
       <ClubForm club={status.club} />
     </>

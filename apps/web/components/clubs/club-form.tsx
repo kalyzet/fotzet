@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api";
 import { createClub, logoUrl, updateClub, type Club } from "@/lib/clubs";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { clubSchema } from "@/lib/validations/clubs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,7 @@ interface ClubFormProps {
 
 export function ClubForm({ club }: ClubFormProps) {
   const router = useRouter();
+  const { t, locale } = useLanguage();
   const isEdit = Boolean(club);
 
   const [name, setName] = useState(club?.name ?? "");
@@ -41,7 +43,7 @@ export function ClubForm({ club }: ClubFormProps) {
     if (pending) return;
     setFormError(null);
 
-    const parsed = clubSchema.safeParse({
+    const parsed = clubSchema(locale).safeParse({
       name,
       category,
       country,
@@ -88,12 +90,12 @@ export function ClubForm({ club }: ClubFormProps) {
           setFieldErrors(errors);
           if (!Object.values(errors).some(Boolean)) setFormError(error.message);
         } else if (error.status === 403) {
-          setFormError("Keamanan sesi tidak cocok. Muat ulang halaman lalu coba lagi.");
+          setFormError(t("errors.csrf"));
         } else {
           setFormError(error.message);
         }
       } else {
-        setFormError("Terjadi kesalahan tak terduga. Coba lagi.");
+        setFormError(t("errors.unexpected"));
       }
     } finally {
       setPending(false);
@@ -115,7 +117,7 @@ export function ClubForm({ club }: ClubFormProps) {
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="club-name">Nama Club</Label>
+        <Label htmlFor="club-name">{t("clubs.form.nameLabel")}</Label>
         <Input
           id="club-name"
           name="name"
@@ -134,7 +136,7 @@ export function ClubForm({ club }: ClubFormProps) {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="club-category">Kategori</Label>
+        <Label htmlFor="club-category">{t("clubs.form.categoryLabel")}</Label>
         <Input
           id="club-category"
           name="category"
@@ -157,14 +159,14 @@ export function ClubForm({ club }: ClubFormProps) {
           </p>
         ) : (
           <p className="text-xs text-text-muted">
-            Kategori bebas — buat sendiri atau pilih dari saran.
+            {t("clubs.form.categoryHint")}
           </p>
         )}
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="club-country">Negara</Label>
+          <Label htmlFor="club-country">{t("clubs.form.countryLabel")}</Label>
           <Input
             id="club-country"
             name="country"
@@ -183,7 +185,7 @@ export function ClubForm({ club }: ClubFormProps) {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="club-founded-year">Tahun Berdiri</Label>
+          <Label htmlFor="club-founded-year">{t("clubs.form.foundedLabel")}</Label>
           <Input
             id="club-founded-year"
             name="founded_year"
@@ -204,11 +206,11 @@ export function ClubForm({ club }: ClubFormProps) {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="club-description">Deskripsi</Label>
+        <Label htmlFor="club-description">{t("clubs.form.descriptionLabel")}</Label>
         <Textarea
           id="club-description"
           name="description"
-          placeholder="Ceritakan singkat tentang klub Anda…"
+          placeholder={t("clubs.form.descriptionPlaceholder")}
           rows={4}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
@@ -223,13 +225,13 @@ export function ClubForm({ club }: ClubFormProps) {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="club-logo">Logo Club</Label>
+        <Label htmlFor="club-logo">{t("clubs.form.logoLabel")}</Label>
         <div className="flex items-center gap-4">
           {(previewLogo ?? currentLogo) && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={previewLogo ?? currentLogo ?? undefined}
-              alt="Pratinjau logo"
+              alt={t("clubs.form.logoPreviewAlt")}
               className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-foreground/10"
             />
           )}
@@ -249,13 +251,13 @@ export function ClubForm({ club }: ClubFormProps) {
             {fieldErrors.logo}
           </p>
         ) : (
-          <p className="text-xs text-text-muted">Format gambar, maksimal 2 MB.</p>
+          <p className="text-xs text-text-muted">{t("clubs.form.logoHint")}</p>
         )}
       </div>
 
       <div className="flex items-center gap-3 border-t border-border pt-5">
         <Button type="submit" disabled={pending}>
-          {pending ? "Menyimpan…" : isEdit ? "Simpan Perubahan" : "Buat Club"}
+          {pending ? t("common.saving") : isEdit ? t("clubs.form.saveEdit") : t("clubs.form.saveCreate")}
         </Button>
         <Button
           type="button"
@@ -263,7 +265,7 @@ export function ClubForm({ club }: ClubFormProps) {
           disabled={pending}
           onClick={() => router.push(isEdit && club ? `/clubs/${club.id}` : "/clubs")}
         >
-          Batal
+          {t("common.cancel")}
         </Button>
       </div>
     </form>

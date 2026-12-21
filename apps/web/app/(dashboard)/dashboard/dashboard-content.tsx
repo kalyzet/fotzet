@@ -16,9 +16,11 @@ import { getPlayers } from "@/lib/api/players";
 import { fetchFormations } from "@/lib/formations";
 import { fetchTactics } from "@/lib/tactics";
 import type { Player } from "@/lib/types/player";
+import { useT } from "@/lib/i18n/language-context";
 
 export function DashboardContent() {
   const user = useUser();
+  const t = useT();
   const firstName = user.name.split(/\s+/)[0] ?? user.name;
 
   const [clubs, setClubs] = useState<Club[]>([]);
@@ -66,22 +68,22 @@ export function DashboardContent() {
   return (
     <>
       <PageHeader
-        title={`Selamat datang, ${firstName}`}
-        description="Ringkasan klub, pemain, formasi, dan rencana taktik Anda."
+        title={t("dashboard.welcome", { name: firstName })}
+        description={t("dashboard.description")}
         actions={
-          <Button render={<Link href="/clubs" />}>Kelola Clubs</Button>
+          <Button render={<Link href="/clubs" />}>{t("dashboard.manageClubs")}</Button>
         }
       />
 
       <section aria-labelledby="stats-heading" className="mb-8">
         <h2 id="stats-heading" className="sr-only">
-          Overview Statistics
+          {t("dashboard.statsHeading")}
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard icon={Shield} label="Total Clubs" value={isLoading ? "—" : clubs.length} />
-          <StatCard icon={Users} label="Total Players" value={isLoading ? "—" : players.length} />
-          <StatCard icon={Layers} label="Total Formations" value={isLoading ? "—" : formationsCount} />
-          <StatCard icon={Goal} label="Total Tactical Plans" value={isLoading ? "—" : tacticsCount} />
+          <StatCard icon={Shield} label={t("dashboard.totalClubs")} value={isLoading ? "—" : clubs.length} />
+          <StatCard icon={Users} label={t("dashboard.totalPlayers")} value={isLoading ? "—" : players.length} />
+          <StatCard icon={Layers} label={t("dashboard.totalFormations")} value={isLoading ? "—" : formationsCount} />
+          <StatCard icon={Goal} label={t("dashboard.totalTactics")} value={isLoading ? "—" : tacticsCount} />
         </div>
       </section>
 
@@ -92,21 +94,21 @@ export function DashboardContent() {
         >
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 id="my-clubs-heading" className="text-section font-semibold">
-              My Clubs
+              {t("dashboard.myClubs")}
             </h2>
             <Button variant="ghost" size="sm" render={<Link href="/clubs" />}>
-              Lihat semua
+              {t("dashboard.seeAll")}
             </Button>
           </div>
 
           {isLoading ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">Memuat klub…</div>
+            <div className="py-8 text-center text-sm text-muted-foreground">{t("dashboard.loadingClubs")}</div>
           ) : clubs.length === 0 ? (
             <EmptyState
               icon={Shield}
-              title="Belum ada klub"
-              description="Buat klub pertama Anda untuk mulai mengelola pemain, formasi, dan taktik."
-              action={<Button render={<Link href="/clubs" />}>Buat Club</Button>}
+              title={t("empty.noClubsTitle")}
+              description={t("empty.noClubsDesc")}
+              action={<Button render={<Link href="/clubs" />}>{t("clubs.form.saveCreate")}</Button>}
             />
           ) : (
             <div className="space-y-3">
@@ -145,21 +147,21 @@ export function DashboardContent() {
         >
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 id="recent-activity-heading" className="text-section font-semibold">
-              Recent Players
+              {t("dashboard.recentPlayers")}
             </h2>
             <Button variant="ghost" size="sm" render={<Link href="/players" />}>
-              Kelola Pemain
+              {t("dashboard.managePlayers")}
             </Button>
           </div>
 
           {isLoading ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">Memuat pemain…</div>
+            <div className="py-8 text-center text-sm text-muted-foreground">{t("dashboard.loadingPlayers")}</div>
           ) : players.length === 0 ? (
             <EmptyState
               icon={ClipboardList}
-              title="Belum ada pemain"
-              description="Tambahkan pemain pertama Anda untuk membangun skuad."
-              action={<Button render={<Link href="/players" />}>Tambah Pemain</Button>}
+              title={t("empty.noPlayersTitle")}
+              description={t("empty.noPlayersDesc")}
+              action={<Button render={<Link href="/players" />}>{t("dashboard.addPlayer")}</Button>}
             />
           ) : (
             <div className="space-y-3">

@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/language-context";
 
 interface DeleteClubButtonProps {
   clubId: number;
@@ -24,6 +25,7 @@ interface DeleteClubButtonProps {
 
 export function DeleteClubButton({ clubId, clubName }: DeleteClubButtonProps) {
   const router = useRouter();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +41,11 @@ export function DeleteClubButton({ clubId, clubName }: DeleteClubButtonProps) {
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
-        setError("Keamanan sesi tidak cocok. Muat ulang halaman lalu coba lagi.");
+        setError(t("errors.csrf"));
       } else if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("Terjadi kesalahan tak terduga. Coba lagi.");
+        setError(t("errors.unexpected"));
       }
       setPending(false);
     }
@@ -54,14 +56,13 @@ export function DeleteClubButton({ clubId, clubName }: DeleteClubButtonProps) {
       <AlertDialogTrigger
         render={<Button variant="destructive" size="sm" disabled={pending} />}
       >
-        Hapus Club
+        {t("clubs.delete.trigger")}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Hapus {clubName}?</AlertDialogTitle>
+          <AlertDialogTitle>{t("clubs.delete.title", { name: clubName })}</AlertDialogTitle>
           <AlertDialogDescription>
-            Club ini akan dihapus dari daftar Anda. Data lain yang terkait tidak ikut
-            terhapus.
+            {t("clubs.delete.desc")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
@@ -70,9 +71,9 @@ export function DeleteClubButton({ clubId, clubName }: DeleteClubButtonProps) {
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onConfirm} disabled={pending}>
-            {pending ? "Menghapus…" : "Hapus Club"}
+            {pending ? t("common.deleting") : t("clubs.delete.trigger")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

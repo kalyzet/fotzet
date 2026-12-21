@@ -53,3 +53,22 @@ pub async fn update_password(
 
     Ok(NoContent)
 }
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateLocale {
+    #[validate(required, one_of("id", "en"))]
+    pub locale: String,
+}
+
+pub async fn update_locale(
+    Authenticated(mut user): Authenticated<User>,
+    Valid(input): Valid<UpdateLocale>,
+) -> laravel::Result<Json<User>> {
+    update!(user {
+        locale: input.locale,
+    })
+    .await?;
+
+    Ok(Json(user))
+}

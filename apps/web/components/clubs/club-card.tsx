@@ -3,8 +3,10 @@ import { Shield } from "lucide-react";
 import { ClubLogo } from "@/components/clubs/club-logo";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, type Club } from "@/lib/clubs";
+import { useT } from "@/lib/i18n/language-context";
 
 export function ClubCard({ club }: { club: Club }) {
+  const t = useT();
   return (
     <Link
       href={`/clubs/${club.id}`}
@@ -31,7 +33,7 @@ export function ClubCard({ club }: { club: Club }) {
       )}
 
       <p className="mt-4 border-t border-border pt-3 text-xs text-text-muted">
-        Diperbarui {formatDate(club.updated_at)}
+        {t("common.updatedAt", { date: formatDate(club.updated_at) })}
       </p>
     </Link>
   );

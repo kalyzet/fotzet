@@ -8,9 +8,11 @@ import { AmbientBackground } from "@/components/shared/ambient-background";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchMe, type User } from "@/lib/auth";
+import { useT } from "@/lib/i18n/language-context";
 
 export function NotFoundScreen() {
   const router = useRouter();
+  const t = useT();
   const [user, setUser] = useState<User | null | undefined>(undefined);
 
   useEffect(() => {
@@ -43,16 +45,16 @@ export function NotFoundScreen() {
           </span>
           <p className="text-page font-semibold text-primary">404</p>
           <CardTitle className="text-section font-semibold">
-            Halaman tidak ditemukan
+            {t("notFound.title")}
           </CardTitle>
           <CardDescription>
-            Sepertinya link yang Anda buka salah atau halaman sudah tidak ada.
+            {t("notFound.description")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {user === undefined ? (
             <p className="text-center text-sm text-muted-foreground" role="status">
-              Memuat…
+              {t("common.loading")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -60,14 +62,14 @@ export function NotFoundScreen() {
                 render={<Link href={user ? "/dashboard" : "/login"} />}
                 className="h-10 w-full"
               >
-                {user ? "Ke Dashboard" : "Masuk"}
+                {user ? t("notFound.toDashboard") : t("notFound.login")}
               </Button>
               <Button
                 variant="outline"
                 className="h-10 w-full"
                 onClick={() => router.back()}
               >
-                Kembali
+                {t("common.back")}
               </Button>
             </div>
           )}

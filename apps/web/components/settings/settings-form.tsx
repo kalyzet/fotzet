@@ -11,13 +11,16 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { PasswordInput } from "@/components/settings/password-input";
 import { BackupSection } from "@/components/settings/backup-section";
+import { LanguageSection } from "@/components/settings/language-section";
 import { ApiError } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/language-context";
 import { updateProfile, updatePassword } from "@/lib/profile";
 import { updateProfileSchema, updatePasswordSchema } from "@/lib/validations/profile";
 
 export function SettingsForm() {
   const user = useUser();
   const router = useRouter();
+  const { t, locale } = useLanguage();
 
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
@@ -35,7 +38,7 @@ export function SettingsForm() {
     if (profilePending) return;
     setProfileErrors({});
 
-    const parsed = updateProfileSchema.safeParse({ name, email });
+    const parsed = updateProfileSchema(locale).safeParse({ name, email });
     if (!parsed.success) {
       const errors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
@@ -49,7 +52,7 @@ export function SettingsForm() {
     setProfilePending(true);
     try {
       await updateProfile(parsed.data);
-      toast.success("Profil berhasil diperbarui");
+      toast.success(t("settings.profile.saved"));
       router.refresh();
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
@@ -60,9 +63,9 @@ export function SettingsForm() {
         setProfileErrors(errors);
         if (!Object.values(errors).some(Boolean)) toast.error(error.message);
       } else if (error instanceof ApiError && error.status === 403) {
-        toast.error("Keamanan sesi tidak cocok. Muat ulang halaman lalu coba lagi.");
+        toast.error(t("errors.csrf"));
       } else {
-        toast.error("Gagal memperbarui profil.");
+        toast.error(t("settings.profile.saveFailed"));
       }
     } finally {
       setProfilePending(false);
@@ -74,7 +77,7 @@ export function SettingsForm() {
     if (passwordPending) return;
     setPasswordErrors({});
 
-    const parsed = updatePasswordSchema.safeParse({
+    const parsed = updatePasswordSchema(locale).safeParse({
       current_password: currentPassword,
       password: newPassword,
       password_confirmation: confirmPassword,
@@ -92,7 +95,7 @@ export function SettingsForm() {
     setPasswordPending(true);
     try {
       await updatePassword(parsed.data);
-      toast.success("Password berhasil diubah");
+      toast.success(t("settings.password.saved"));
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -106,9 +109,9 @@ export function SettingsForm() {
         setPasswordErrors(errors);
         if (!Object.values(errors).some(Boolean)) toast.error(error.message);
       } else if (error instanceof ApiError && error.status === 403) {
-        toast.error("Keamanan sesi tidak cocok. Muat ulang halaman lalu coba lagi.");
+        toast.error(t("errors.csrf"));
       } else {
-        toast.error("Gagal mengubah password.");
+        toast.error(t("settings.password.saveFailed"));
       }
     } finally {
       setPasswordPending(false);
@@ -118,21 +121,21 @@ export function SettingsForm() {
   return (
     <>
       <PageHeader
-        title="Pengaturan"
-        description="Kelola profil akun, keamanan password, dan backup data Anda."
+        title={t("settings.title")}
+        description={t("settings.description")}
       />
 
       <div className="w-full space-y-8">
         <div className="grid gap-8 md:grid-cols-2">
           <section className="rounded-2xl bg-card p-6 ring-1 ring-foreground/10">
-            <h2 className="text-section font-semibold">Profil</h2>
+            <h2 className="text-section font-semibold">{t("settings.profile.title")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Perbarui nama dan email akun Anda.
+              {t("settings.profile.description")}
             </p>
 
             <form onSubmit={handleProfileSubmit} noValidate className="mt-5 space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="profile-name">Nama</Label>
+                <Label htmlFor="profile-name">{t("settings.profile.name")}</Label>
                 <Input
                   id="profile-name"
                   name="name"
@@ -150,7 +153,7 @@ export function SettingsForm() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="profile-email">Email</Label>
+                <Label htmlFor="profile-email">{t("settings.profile.email")}</Label>
                 <Input
                   id="profile-email"
                   name="email"
@@ -170,21 +173,21 @@ export function SettingsForm() {
 
               <div className="border-t border-border pt-4">
                 <Button type="submit" disabled={profilePending}>
-                  {profilePending ? "Menyimpan…" : "Simpan Profil"}
+                  {profilePending ? t("common.saving") : t("settings.profile.save")}
                 </Button>
               </div>
             </form>
           </section>
 
           <section className="rounded-2xl bg-card p-6 ring-1 ring-foreground/10">
-            <h2 className="text-section font-semibold">Ganti Password</h2>
+            <h2 className="text-section font-semibold">{t("settings.password.title")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Gunakan password yang kuat dan unik.
+              {t("settings.password.description")}
             </p>
 
             <form onSubmit={handlePasswordSubmit} noValidate className="mt-5 space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="password-current">Password Saat Ini</Label>
+                <Label htmlFor="password-current">{t("settings.password.current")}</Label>
                 <PasswordInput
                   id="password-current"
                   name="current_password"
@@ -203,7 +206,7 @@ export function SettingsForm() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="password-new">Password Baru</Label>
+                <Label htmlFor="password-new">{t("settings.password.new")}</Label>
                 <PasswordInput
                   id="password-new"
                   name="password"
@@ -218,13 +221,13 @@ export function SettingsForm() {
                   </p>
                 ) : (
                   <p className="text-xs text-text-muted">
-                    Minimal 8 karakter, mengandung huruf dan angka.
+                    {t("settings.password.hint")}
                   </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="password-confirm">Konfirmasi Password Baru</Label>
+                <Label htmlFor="password-confirm">{t("settings.password.confirm")}</Label>
                 <PasswordInput
                   id="password-confirm"
                   name="password_confirmation"
@@ -246,12 +249,16 @@ export function SettingsForm() {
 
               <div className="border-t border-border pt-4">
                 <Button type="submit" disabled={passwordPending}>
-                  {passwordPending ? "Menyimpan…" : "Ganti Password"}
+                  {passwordPending ? t("common.saving") : t("settings.password.save")}
                 </Button>
               </div>
             </form>
           </section>
         </div>
+
+        <Separator />
+
+        <LanguageSection />
 
         <Separator />
 

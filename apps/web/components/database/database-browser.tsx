@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
+import { useT } from "@/lib/i18n/language-context";
 import {
   fetchDatabaseTables,
   fetchTableRows,
@@ -19,12 +20,12 @@ import { cn } from "cn";
 
 const PAGE_SIZE = 50;
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown, t: ReturnType<typeof useT>): string {
   if (error instanceof ApiError && error.status === 403) {
-    return "Keamanan sesi tidak cocok. Muat ulang halaman lalu coba lagi.";
+    return t("database.sessionMismatch");
   }
   if (error instanceof ApiError) return error.message;
-  return "Terjadi kesalahan tak terduga. Coba lagi.";
+  return t("database.unexpectedError");
 }
 
 function formatCell(value: unknown): { text: string; muted: boolean } {
@@ -34,6 +35,7 @@ function formatCell(value: unknown): { text: string; muted: boolean } {
 }
 
 export function DatabaseBrowser() {
+  const t = useT();
   const [tables, setTables] = useState<DatabaseTable[] | null>(null);
   const [tablesError, setTablesError] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -59,9 +61,9 @@ export function DatabaseBrowser() {
       })
       .catch((error) => {
         setTablesError(true);
-        toast.error(errorMessage(error));
+        toast.error(errorMessage(error, t));
       });
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadTables();
@@ -78,7 +80,7 @@ export function DatabaseBrowser() {
       .catch((error) => {
         if (cancelled) return;
         setRowsError(true);
-        toast.error(errorMessage(error));
+        toast.error(errorMessage(error, t));
       })
       .finally(() => {
         if (!cancelled) setRowsLoading(false);
@@ -87,7 +89,7 @@ export function DatabaseBrowser() {
     return () => {
       cancelled = true;
     };
-  }, [selected, offset]);
+  }, [selected, offset, t]);
 
   function selectTable(name: string) {
     if (name === selected) return;
@@ -114,16 +116,16 @@ export function DatabaseBrowser() {
     <>
       <PageHeader
         title="Database"
-        description="Jelajahi tabel dan data PostgreSQL secara hanya-baca. Nilai password ditampilkan sebagai •••."
+        description={t("database.description")}
       />
 
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
         <nav
-          aria-label="Daftar tabel"
+          aria-label={t("database.tableListAria")}
           className="h-fit rounded-2xl bg-card p-2 ring-1 ring-foreground/10"
         >
           <p className="px-3 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-            Tabel
+            {t("database.tables")}
           </p>
 
           {tables === null ? (
@@ -136,11 +138,11 @@ export function DatabaseBrowser() {
             </ul>
           ) : tablesError ? (
             <p className="px-3 py-4 text-sm text-muted-foreground">
-              Gagal memuat daftar tabel.
+              {t("database.loadTablesFailed")}
             </p>
           ) : tables.length === 0 ? (
             <p className="px-3 py-4 text-sm text-muted-foreground">
-              Tidak ada tabel ditemukan.
+              {t("database.noTables")}
             </p>
           ) : (
             <ul className="space-y-0.5">
@@ -171,8 +173,8 @@ export function DatabaseBrowser() {
             <div className="p-6">
               <EmptyState
                 icon={<Table2 aria-hidden className="h-10 w-10" />}
-                title="Pilih tabel"
-                description="Klik salah satu tabel di daftar untuk melihat isinya."
+                title={t("database.selectTableTitle")}
+                description={t("database.selectTableDesc")}
               />
             </div>
           ) : (
@@ -181,7 +183,7 @@ export function DatabaseBrowser() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-mono text-section font-semibold">{selected}</h2>
                   {rowsData && (
-                    <Badge variant="outline">{rowsData.total} baris</Badge>
+                    <Badge variant="outline">{t("database.rowCount", { count: rowsData.total })}</Badge>
                   )}
                 </div>
 
@@ -210,14 +212,14 @@ export function DatabaseBrowser() {
                   </div>
                 ) : rowsError ? (
                   <p className="p-5 text-sm text-muted-foreground">
-                    Gagal memuat data tabel.
+                    {t("database.loadRowsFailed")}
                   </p>
                 ) : !rowsData || rowsData.rows.length === 0 ? (
                   <div className="p-6">
                     <EmptyState
                       icon={<Table2 aria-hidden className="h-10 w-10" />}
-                      title="Tabel kosong"
-                      description="Tidak ada baris pada rentang ini."
+                      title={t("database.emptyTitle")}
+                      description={t("database.emptyDesc")}
                     />
                   </div>
                 ) : (
@@ -267,8 +269,12 @@ export function DatabaseBrowser() {
               <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted-foreground">
                 <span>
                   {total === 0
-                    ? "0 baris"
-                    : `Baris ${offset + 1}–${Math.min(offset + PAGE_SIZE, total)} dari ${total}`}
+                    ? t("database.rowCount", { count: 0 })
+                    : t("database.rangeOf", {
+                        from: offset + 1,
+                        to: Math.min(offset + PAGE_SIZE, total),
+                        total,
+                      })}
                 </span>
                 <div className="flex gap-2">
                   <Button
@@ -277,7 +283,7 @@ export function DatabaseBrowser() {
                     disabled={!canPrevious || rowsLoading}
                     onClick={() => changeOffset(Math.max(0, offset - PAGE_SIZE))}
                   >
-                    Sebelumnya
+                    {t("database.prev")}
                   </Button>
                   <Button
                     variant="outline"
@@ -285,7 +291,7 @@ export function DatabaseBrowser() {
                     disabled={!canNext || rowsLoading}
                     onClick={() => changeOffset(offset + PAGE_SIZE)}
                   >
-                    Berikutnya
+                    {t("database.next")}
                   </Button>
                 </div>
               </div>

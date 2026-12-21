@@ -6,6 +6,7 @@ async fn seed_user() -> laravel::Result<User> {
     create!(User {
         name: "Taylor",
         email: "taylor@example.com",
+        locale: "id",
         password: "password",
     })
     .await
@@ -151,6 +152,45 @@ async fn password_change_rejects_short_password(app: Application) -> laravel::Re
             "password": "short",
             "password_confirmation": "short"
         }))
+        .await
+        .assert_unprocessable();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guests_cannot_update_locale(app: Application) {
+    app.put("/api/v1/auth/locale")
+        .json(json!({ "locale": "en" }))
+        .await
+        .assert_unauthorized();
+}
+
+#[laravel::test]
+async fn users_can_update_their_locale(app: Application) -> laravel::Result<()> {
+    let _user = seed_user().await?;
+    let session = login(&app).await;
+    session.assert_ok();
+
+    app.put("/api/v1/auth/locale")
+        .with_cookies_from(&session)
+        .json(json!({ "locale": "en" }))
+        .await
+        .assert_ok()
+        .assert_json_path("locale", "en");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn locale_update_rejects_unsupported_locale(app: Application) -> laravel::Result<()> {
+    let _user = seed_user().await?;
+    let session = login(&app).await;
+    session.assert_ok();
+
+    app.put("/api/v1/auth/locale")
+        .with_cookies_from(&session)
+        .json(json!({ "locale": "fr" }))
         .await
         .assert_unprocessable();
 

@@ -37,6 +37,12 @@ import {
   restoreBackup,
   type BackupEntry,
 } from "@/lib/backup";
+import { useT } from "@/lib/i18n/language-context";
+import { dateTag } from "@/lib/i18n/dates";
+import { getCurrentLocale } from "@/lib/i18n/locale";
+import { translate } from "@/lib/i18n/translate";
+import { id as idDict } from "@/lib/i18n/dictionaries/id";
+import { en as enDict } from "@/lib/i18n/dictionaries/en";
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -46,21 +52,23 @@ function formatSize(bytes: number): string {
 
 function formatDate(unixSeconds: number): string {
   if (!unixSeconds) return "-";
-  return new Date(unixSeconds * 1000).toLocaleString("id-ID", {
+  return new Date(unixSeconds * 1000).toLocaleString(dateTag(), {
     dateStyle: "medium",
     timeStyle: "short",
   });
 }
 
 function errorMessage(error: unknown): string {
+  const dict = getCurrentLocale() === "id" ? idDict : enDict;
   if (error instanceof ApiError && error.status === 403) {
-    return "Keamanan sesi tidak cocok. Muat ulang halaman lalu coba lagi.";
+    return translate(dict, "errors.csrf");
   }
   if (error instanceof ApiError) return error.message;
-  return "Terjadi kesalahan tak terduga. Coba lagi.";
+  return translate(dict, "errors.unexpected");
 }
 
 export function BackupSection() {
+  const t = useT();
   const [entries, setEntries] = useState<BackupEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -97,7 +105,7 @@ export function BackupSection() {
     setCreating(true);
     try {
       await createBackup();
-      toast.success("Backup berhasil dibuat");
+      toast.success(t("backup.createSuccess"));
       await refresh();
     } catch (error) {
       toast.error(errorMessage(error));
@@ -115,12 +123,12 @@ export function BackupSection() {
       setRestoreTarget(null);
       setRestoreConfirm("");
       toast.success(
-        `Data dipulihkan dari ${result.restored_from}. Backup pra-restore tersimpan sebagai ${result.pre_restore_backup}. Muat ulang halaman.`,
+        t("backup.restored", { from: result.restored_from, pre: result.pre_restore_backup }),
       );
       await refresh();
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
-        setRestoreError(error.fieldError("confirm") ?? "Nama file tidak cocok.");
+        setRestoreError(error.fieldError("confirm") ?? t("backup.confirmMismatch"));
       } else {
         setRestoreError(errorMessage(error));
       }
@@ -135,7 +143,7 @@ export function BackupSection() {
     try {
       await deleteBackup(deleteTarget.name);
       setDeleteTarget(null);
-      toast.success("File backup dihapus");
+      toast.success(t("backup.deleteSuccess"));
       await refresh();
     } catch (error) {
       toast.error(errorMessage(error));
@@ -148,32 +156,32 @@ export function BackupSection() {
     <section className="rounded-2xl bg-card p-6 ring-1 ring-foreground/10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-section font-semibold">Backup Data</h2>
+          <h2 className="text-section font-semibold">{t("backup.title")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Simpan salinan seluruh data sebagai file SQL, unduh, atau pulihkan kembali.
+            {t("backup.description")}
           </p>
         </div>
         <Button onClick={handleCreate} disabled={creating}>
           <HardDriveDownload data-icon="inline-start" />
-          {creating ? "Membuat…" : "Buat Backup Sekarang"}
+          {creating ? t("backup.creating") : t("backup.create")}
         </Button>
       </div>
 
       <div className="mt-5">
         {loading ? (
-          <p className="text-sm text-muted-foreground">Memuat daftar backup…</p>
+          <p className="text-sm text-muted-foreground">{t("backup.loading")}</p>
         ) : entries.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Belum ada backup. Buat backup pertama Anda sebelum mengubah data besar.
+            {t("backup.empty")}
           </p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Nama File</TableHead>
-                <TableHead className="w-28">Ukuran</TableHead>
-                <TableHead className="w-44">Dibuat</TableHead>
-                <TableHead className="w-56 text-right">Aksi</TableHead>
+                <TableHead>{t("backup.fileName")}</TableHead>
+                <TableHead className="w-28">{t("backup.size")}</TableHead>
+                <TableHead className="w-44">{t("backup.date")}</TableHead>
+                <TableHead className="w-56 text-right">{t("backup.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -195,7 +203,7 @@ export function BackupSection() {
                         disabled={pendingName === entry.name}
                       >
                         <Download data-icon="inline-start" />
-                        Unduh
+                        {t("backup.download")}
                       </Button>
                       <Button
                         variant="outline"
@@ -208,7 +216,7 @@ export function BackupSection() {
                         disabled={pendingName === entry.name}
                       >
                         <RotateCcw data-icon="inline-start" />
-                        Restore
+                        {t("backup.restore")}
                       </Button>
                       <Button
                         variant="destructive"
@@ -217,7 +225,7 @@ export function BackupSection() {
                         disabled={pendingName === entry.name}
                       >
                         <Trash2 data-icon="inline-start" />
-                        Hapus
+                        {t("backup.delete")}
                       </Button>
                     </div>
                   </TableCell>
@@ -240,12 +248,11 @@ export function BackupSection() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Pulihkan data dari backup?</AlertDialogTitle>
+            <AlertDialogTitle>{t("backup.restoreTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Seluruh data akan ditimpa dengan isi file{" "}
-              <span className="font-mono">{restoreTarget?.name}</span>. Sebelum restore,
-              backup otomatis baru dibuat sebagai jaring pengaman. Ketik nama file untuk
-              mengaktifkan tombol restore.
+              {t("backup.restoreDescBefore")}{" "}
+              <span className="font-mono">{restoreTarget?.name}</span>
+              {t("backup.restoreDescAfter")}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -254,7 +261,7 @@ export function BackupSection() {
               value={restoreConfirm}
               onChange={(event) => setRestoreConfirm(event.target.value)}
               placeholder={restoreTarget?.name}
-              aria-label="Konfirmasi nama file backup"
+              aria-label={t("backup.confirmAria")}
               autoComplete="off"
             />
             {restoreError && (
@@ -265,7 +272,7 @@ export function BackupSection() {
           </div>
 
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={restorePending}>Batal</AlertDialogCancel>
+            <AlertDialogCancel disabled={restorePending}>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={(event) => {
@@ -274,7 +281,7 @@ export function BackupSection() {
               }}
               disabled={restorePending || restoreConfirm !== restoreTarget?.name}
             >
-              {restorePending ? "Memulihkan…" : "Restore Sekarang"}
+              {restorePending ? t("backup.restoring") : t("backup.restoreNow")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -288,14 +295,14 @@ export function BackupSection() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Hapus file backup?</AlertDialogTitle>
+            <AlertDialogTitle>{t("backup.deleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              <span className="font-mono">{deleteTarget?.name}</span> akan dihapus permanen
-              dari penyimpanan server.
+              <span className="font-mono">{deleteTarget?.name}</span>{" "}
+              {t("backup.deleteDescAfter")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deletePending}>Batal</AlertDialogCancel>
+            <AlertDialogCancel disabled={deletePending}>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={(event) => {
@@ -304,7 +311,7 @@ export function BackupSection() {
               }}
               disabled={deletePending}
             >
-              {deletePending ? "Menghapus…" : "Hapus Backup"}
+              {deletePending ? t("backup.deleting") : t("backup.deleteNow")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

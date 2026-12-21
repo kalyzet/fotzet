@@ -1,4 +1,5 @@
 import { API_URL, apiFetch } from "./api";
+import { dateTag } from "./i18n/dates";
 
 export interface Club {
   id: number;
@@ -28,7 +29,7 @@ export function logoUrl(logoPath: string | null): string | null {
 }
 
 export function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("id-ID", {
+  return new Date(value).toLocaleDateString(dateTag(), {
     day: "numeric",
     month: "short",
     year: "numeric",

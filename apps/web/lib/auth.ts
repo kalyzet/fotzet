@@ -4,6 +4,7 @@ export interface User {
   id: number;
   name: string;
   email: string;
+  locale: string;
   created_at?: string;
   updated_at?: string;
 }

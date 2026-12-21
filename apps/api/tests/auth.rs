@@ -6,6 +6,7 @@ async fn seed_user() -> laravel::Result<User> {
     create!(User {
         name: "Taylor",
         email: "taylor@laravel.com",
+        locale: "id",
         password: "password",
     })
     .await

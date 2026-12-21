@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { transferPlayerSchema, type TransferPlayerSchema } from '@/lib/validations/player';
+import { useLanguage } from '@/lib/i18n/language-context';
 import type { Player } from '@/lib/types/player';
 
 interface Club {
@@ -51,6 +52,7 @@ export function TransferDialog({
   clubs = [],
 }: TransferDialogProps) {
   const [pickedPlayerId, setPickedPlayerId] = useState('');
+  const { locale, t } = useLanguage();
 
   const {
     register,
@@ -60,7 +62,7 @@ export function TransferDialog({
     control,
     reset,
   } = useForm<TransferPlayerSchema>({
-    resolver: zodResolver(transferPlayerSchema),
+    resolver: zodResolver(transferPlayerSchema(locale)),
     defaultValues: {
       to_club_id: null,
       jersey_number: undefined,
@@ -77,7 +79,7 @@ export function TransferDialog({
     label: option.name,
   }));
   const clubItems = [
-    { value: '0', label: 'Free Agent' },
+    { value: '0', label: t('status.free') },
     ...clubs.map((club) => ({ value: String(club.id), label: club.name })),
   ];
 
@@ -88,10 +90,11 @@ export function TransferDialog({
   const activePlayer = player ?? pickedPlayer;
   const fromClubId = activePlayer?.club_id ?? null;
   const fromClubLabel = !activePlayer
-    ? 'Pilih pemain dulu'
+    ? t('players.transfer.pickFirst')
     : fromClubId != null
-      ? clubs.find((club) => club.id === fromClubId)?.name ?? `Klub #${fromClubId}`
-      : 'Free Agent';
+      ? clubs.find((club) => club.id === fromClubId)?.name ??
+        t('players.groupClubFallback', { id: fromClubId })
+      : t('status.free');
 
   // Reset form when dialog opens/closes — disesuaikan saat render (pola
   // "adjusting state during render") alih-alih useEffect, agar memenuhi
@@ -119,11 +122,13 @@ export function TransferDialog({
           <DialogTitle>
             <div className="flex items-center gap-2">
               <ArrowRightLeft className="h-5 w-5" />
-              Transfer Player
+              {t('players.transfer.title')}
             </div>
           </DialogTitle>
           <DialogDescription>
-            Transfer {player?.name ?? 'pemain'} ke klub lain
+            {t('players.transfer.description', {
+              name: player?.name ?? t('players.transfer.playerLabel'),
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -132,7 +137,7 @@ export function TransferDialog({
           {!player && (
             <div className="space-y-2">
               <Label>
-                Player <span className="text-danger">*</span>
+                {t('players.transfer.playerLabel')} <span className="text-danger">*</span>
               </Label>
               <Select
                 value={pickedPlayerId || null}
@@ -140,7 +145,7 @@ export function TransferDialog({
                 items={playerItems}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Pilih pemain" />
+                  <SelectValue placeholder={t('validation.choosePlayer')} />
                 </SelectTrigger>
                 <SelectContent>
                   {players.map((option) => (
@@ -155,7 +160,7 @@ export function TransferDialog({
 
           {/* From Club — otomatis dari klub aktif pemain terpilih */}
           <div className="space-y-2">
-            <Label>From Club</Label>
+            <Label>{t('players.transfer.fromClub')}</Label>
             <div className="flex h-9 items-center rounded-md border border-input bg-muted/40 px-3 text-sm text-muted-foreground">
               {fromClubLabel}
             </div>
@@ -164,7 +169,7 @@ export function TransferDialog({
           {/* To Club */}
           <div className="space-y-2">
             <Label>
-              To Club <span className="text-danger">*</span>
+              {t('players.transfer.toClub')} <span className="text-danger">*</span>
             </Label>
             <Select
               value={selectedToClub?.toString() || null}
@@ -174,11 +179,11 @@ export function TransferDialog({
               items={clubItems}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select destination club" />
+                <SelectValue placeholder={t('players.transfer.selectDest')} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="0" disabled={!activePlayer || fromClubId === null}>
-                  Free Agent
+                  {t('status.free')}
                 </SelectItem>
                 {clubs.map((club) => (
                   <SelectItem 
@@ -199,7 +204,7 @@ export function TransferDialog({
           {/* Jersey Number — hanya relevan bila memilih klub tujuan */}
           {(selectedToClub ?? 0) > 0 && (
             <div className="space-y-2">
-              <Label htmlFor="jersey_number">Jersey Number (optional)</Label>
+              <Label htmlFor="jersey_number">{t('players.transfer.jersey')}</Label>
               <Input
                 id="jersey_number"
                 type="number"
@@ -218,11 +223,11 @@ export function TransferDialog({
 
           {/* Notes */}
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes (optional)</Label>
+            <Label htmlFor="notes">{t('players.transfer.notes')}</Label>
             <Textarea
               id="notes"
               {...register('notes')}
-              placeholder="Add transfer notes..."
+              placeholder={t('players.transfer.notesPlaceholder')}
               rows={3}
             />
             {errors.notes && (
@@ -237,10 +242,10 @@ export function TransferDialog({
               onClick={() => onOpenChange(false)}
               disabled={isLoading}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={isLoading || targetPlayerId === 0}>
-              {isLoading ? 'Transferring...' : 'Confirm Transfer'}
+              {isLoading ? t('players.transfer.transferring') : t('players.transfer.confirm')}
             </Button>
           </DialogFooter>
         </form>

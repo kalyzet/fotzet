@@ -16,24 +16,37 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { fetchClubs, type Club } from "@/lib/clubs";
+import { useLanguage, useT, type MessageKey } from "@/lib/i18n/language-context";
+import { dateTag } from "@/lib/i18n/dates";
 
 type Status =
   | { kind: "loading" }
   | { kind: "error" }
   | { kind: "ready"; clubs: Club[] };
 
-const SORT_OPTIONS = [
-  { value: "updated_desc", label: "Terbaru diperbarui" },
-  { value: "updated_asc", label: "Terlama diperbarui" },
-  { value: "name_asc", label: "Nama A–Z" },
-  { value: "name_desc", label: "Nama Z–A" },
-];
+const SORT_KEYS = {
+  updated_desc: "clubs.sort.updated_desc",
+  updated_asc: "clubs.sort.updated_asc",
+  name_asc: "clubs.sort.name_asc",
+  name_desc: "clubs.sort.name_desc",
+} as const satisfies Record<string, MessageKey>;
 
 export function ClubsContent() {
+  const t = useT();
+  const { locale } = useLanguage();
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("updated_desc");
+
+  const sortOptions = useMemo(
+    () =>
+      Object.entries(SORT_KEYS).map(([value, key]) => ({
+        value,
+        label: t(key),
+      })),
+    [t],
+  );
 
   const load = useCallback(() => {
     fetchClubs()
@@ -62,10 +75,10 @@ export function ClubsContent() {
 
   const categoryOptions = useMemo(
     () => [
-      { value: "", label: "Semua kategori" },
+      { value: "", label: t("clubs.allCategories") },
       ...categories.map((value) => ({ value, label: value })),
     ],
-    [categories],
+    [categories, t],
   );
 
   const filtered = useMemo(() => {
@@ -82,27 +95,27 @@ export function ClubsContent() {
         case "updated_asc":
           return a.updated_at.localeCompare(b.updated_at);
         case "name_asc":
-          return a.name.localeCompare(b.name, "id");
+          return a.name.localeCompare(b.name, dateTag(locale));
         case "name_desc":
-          return b.name.localeCompare(a.name, "id");
+          return b.name.localeCompare(a.name, dateTag(locale));
         default:
           return b.updated_at.localeCompare(a.updated_at);
       }
     });
     return list;
-  }, [clubs, query, category, sort]);
+  }, [clubs, query, category, sort, locale]);
 
   const hasActiveFilters = Boolean(query.trim() || category);
 
   return (
     <>
       <PageHeader
-        title="Clubs"
-        description="Seluruh klub yang Anda kelola, lengkap dengan pemain, formasi, dan rencana taktiknya."
+        title={t("clubs.title")}
+        description={t("clubs.description")}
         actions={
           <Button render={<Link href="/clubs/new" />}>
             <Plus aria-hidden />
-            Buat Club
+            {t("clubs.form.saveCreate")}
           </Button>
         }
       />
@@ -116,11 +129,11 @@ export function ClubsContent() {
             />
             <Input
               type="search"
-              placeholder="Cari club…"
+              placeholder={t("clubs.searchPlaceholder")}
               className="h-9 pl-8"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              aria-label="Cari club"
+              aria-label={t("clubs.searchAria")}
             />
           </div>
 
@@ -129,9 +142,9 @@ export function ClubsContent() {
             value={category}
             onValueChange={(value) => setCategory(value ?? "")}
           >
-            <SelectTrigger size="sm" aria-label="Filter kategori">
+            <SelectTrigger size="sm" aria-label={t("clubs.filterCategory")}>
               <SlidersHorizontal aria-hidden className="text-muted-foreground" />
-              <SelectValue placeholder="Semua kategori" />
+              <SelectValue placeholder={t("clubs.allCategories")} />
             </SelectTrigger>
             <SelectContent>
               {categoryOptions.map((option) => (
@@ -143,15 +156,15 @@ export function ClubsContent() {
           </Select>
 
           <Select
-            items={SORT_OPTIONS}
+            items={sortOptions}
             value={sort}
             onValueChange={(value) => setSort(value ?? "updated_desc")}
           >
-            <SelectTrigger size="sm" aria-label="Urutkan">
+            <SelectTrigger size="sm" aria-label={t("clubs.sortAria")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {SORT_OPTIONS.map((option) => (
+              {sortOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
                 </SelectItem>
@@ -164,7 +177,7 @@ export function ClubsContent() {
       {status.kind === "loading" && (
         <div
           role="status"
-          aria-label="Memuat daftar club"
+          aria-label={t("clubs.loadingAria")}
           className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3"
         >
           {Array.from({ length: 6 }, (_, index) => (
@@ -177,11 +190,11 @@ export function ClubsContent() {
         <div className="rounded-2xl bg-card p-6 ring-1 ring-foreground/10">
           <EmptyState
             icon={Shield}
-            title="Gagal memuat club"
-            description="Tidak dapat terhubung ke server. Periksa lalu coba lagi."
+            title={t("empty.loadFailedTitle")}
+            description={t("empty.loadFailedDesc")}
             action={
               <Button variant="outline" onClick={reload}>
-                Coba Lagi
+                {t("common.retry")}
               </Button>
             }
           />
@@ -191,12 +204,12 @@ export function ClubsContent() {
       {status.kind === "ready" && clubs.length === 0 && (
         <EmptyState
           icon={Shield}
-          title="Belum ada klub"
-          description="Buat klub pertama Anda untuk mulai mengelola pemain, formasi, dan taktik."
+          title={t("empty.noClubsTitle")}
+          description={t("empty.noClubsDesc")}
           action={
             <Button render={<Link href="/clubs/new" />}>
               <Plus aria-hidden />
-              Buat Club
+              {t("clubs.form.saveCreate")}
             </Button>
           }
         />
@@ -205,8 +218,8 @@ export function ClubsContent() {
       {status.kind === "ready" && clubs.length > 0 && filtered.length === 0 && (
         <EmptyState
           icon={Search}
-          title="Tidak ada club yang cocok"
-          description="Ubah kata kunci pencarian atau filter kategori Anda."
+          title={t("clubs.noMatchTitle")}
+          description={t("clubs.noMatchDesc")}
           action={
             hasActiveFilters ? (
               <Button
@@ -216,7 +229,7 @@ export function ClubsContent() {
                   setCategory("");
                 }}
               >
-                Reset Filter
+                {t("clubs.resetFilter")}
               </Button>
             ) : undefined
           }
