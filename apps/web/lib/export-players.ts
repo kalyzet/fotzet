@@ -15,8 +15,8 @@ import type { MessageVars } from '@/lib/i18n/translate';
 
 export type ExportScope =
   | { kind: 'all' }
-  | { kind: 'club'; clubId: number }
-  | { kind: 'free' };
+  /** Beberapa tim sekaligus; `null` di dalam `clubs` melambangkan Free Agent. */
+  | { kind: 'selection'; clubs: Array<number | null> };
 
 export type ExportFormat = 'csv' | 'xlsx';
 
@@ -63,10 +63,15 @@ export function scopePlayers(players: Player[], scope: ExportScope): Player[] {
   switch (scope.kind) {
     case 'all':
       return players;
-    case 'free':
-      return players.filter((player) => player.club_id == null);
-    case 'club':
-      return players.filter((player) => player.club_id === scope.clubId);
+    case 'selection': {
+      const ids = new Set(
+        scope.clubs.filter((clubId): clubId is number => clubId != null)
+      );
+      const includeFree = scope.clubs.includes(null);
+      return players.filter((player) =>
+        player.club_id == null ? includeFree : ids.has(player.club_id)
+      );
+    }
   }
 }
 

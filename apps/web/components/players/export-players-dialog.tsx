@@ -13,13 +13,6 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useT } from '@/lib/i18n/language-context';
 import type { Player } from '@/lib/types/player';
 import type { Club } from '@/lib/clubs';
@@ -54,17 +47,20 @@ export function ExportPlayersDialog({
 }: ExportPlayersDialogProps) {
   const t = useT();
   const [allClubs, setAllClubs] = useState(true);
-  const [clubValue, setClubValue] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [format, setFormat] = useState<ExportFormat>('xlsx');
   const [isExporting, setIsExporting] = useState(false);
 
-  // Cakupan valid hanya jika "Semua Tim" atau klub/Free Agent sudah dipilih.
+  // Cakupan valid hanya jika "Semua Tim" atau minimal satu tim/Free Agent dicentang.
   const scope = useMemo<ExportScope | null>(() => {
     if (allClubs) return { kind: 'all' };
-    if (clubValue === FREE_AGENT_VALUE) return { kind: 'free' };
-    if (clubValue) return { kind: 'club', clubId: Number(clubValue) };
-    return null;
-  }, [allClubs, clubValue]);
+    if (selected.size === 0) return null;
+    const clubs: Array<number | null> = [];
+    for (const value of selected) {
+      clubs.push(value === FREE_AGENT_VALUE ? null : Number(value));
+    }
+    return { kind: 'selection', clubs };
+  }, [allClubs, selected]);
 
   const count = useMemo(
     () => (scope ? scopePlayers(players, scope).length : 0),
@@ -76,7 +72,7 @@ export function ExportPlayersDialog({
     [clubs]
   );
 
-  const clubItems = useMemo(
+  const clubOptions = useMemo(
     () => [
       ...sortedClubs.map((club) => ({ value: String(club.id), label: club.name })),
       { value: FREE_AGENT_VALUE, label: t('status.free') },
@@ -86,11 +82,20 @@ export function ExportPlayersDialog({
 
   const canExport = scope !== null && count > 0 && !isExporting;
 
+  const toggleClub = (value: string, checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(value);
+      else next.delete(value);
+      return next;
+    });
+  };
+
   // Reset pilihan setiap kali dialog dibuka (pola render-adjustment tanpa effect).
   const handleOpenChange = (next: boolean) => {
     if (next) {
       setAllClubs(true);
-      setClubValue('');
+      setSelected(new Set());
       setFormat('xlsx');
     }
     onOpenChange(next);
@@ -146,22 +151,33 @@ export function ExportPlayersDialog({
             </label>
 
             {!allClubs && (
-              <Select
-                value={clubValue || null}
-                onValueChange={(value) => setClubValue(value ?? '')}
-                items={clubItems}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={t('players.export.clubPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {clubItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground">
+                  {t('players.export.clubPlaceholder')}
+                </p>
+                <div
+                  role="group"
+                  aria-label={t('players.export.clubPlaceholder')}
+                  className="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-input p-2"
+                >
+                  {clubOptions.map((item) => (
+                    <label
+                      key={item.value}
+                      htmlFor={`export_club_${item.value}`}
+                      className="flex cursor-pointer select-none items-center gap-2 text-sm"
+                    >
+                      <input
+                        id={`export_club_${item.value}`}
+                        type="checkbox"
+                        checked={selected.has(item.value)}
+                        onChange={(e) => toggleClub(item.value, e.target.checked)}
+                        className="h-4 w-4 accent-primary"
+                      />
                       {item.label}
-                    </SelectItem>
+                    </label>
                   ))}
-                </SelectContent>
-              </Select>
+                </div>
+              </div>
             )}
           </div>
 
