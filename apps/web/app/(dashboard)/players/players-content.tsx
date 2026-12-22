@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Plus, Search, Filter, Users, ArrowRightLeft } from 'lucide-react';
+import { Plus, Search, Filter, Users, ArrowRightLeft, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,7 @@ import { PlayerFormDialog } from '@/components/players/player-form-dialog';
 import { PlayerDetailSheet } from '@/components/players/player-detail-sheet';
 import { PlayerTableSkeleton } from '@/components/players/player-table-skeleton';
 import { TransferDialog } from '@/components/players/transfer-dialog';
+import { ExportPlayersDialog } from '@/components/players/export-players-dialog';
 import { POSITIONS, resolveAge, type Player } from '@/lib/types/player';
 import { useT } from '@/lib/i18n/language-context';
 import type { TransferPlayerSchema } from '@/lib/validations/player';
@@ -62,6 +63,9 @@ export function PlayersContent() {
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferPlayer, setTransferPlayer] = useState<Player | null>(null);
   const [isTransferring, setIsTransferring] = useState(false);
+
+  // Export dialog state
+  const [exportOpen, setExportOpen] = useState(false);
 
   // Delete confirmation state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -299,10 +303,16 @@ export function PlayersContent() {
         title={t('players.title')}
         description={t('players.description')}
         action={
-          <Button onClick={handleAddPlayer}>
-            <Plus className="h-4 w-4" />
-            {t('players.form.saveAdd')}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setExportOpen(true)}>
+              <Download className="h-4 w-4" />
+              {t('players.export')}
+            </Button>
+            <Button onClick={handleAddPlayer}>
+              <Plus className="h-4 w-4" />
+              {t('players.form.saveAdd')}
+            </Button>
+          </div>
         }
       />
 
@@ -417,6 +427,14 @@ export function PlayersContent() {
         onOpenChange={setTransferOpen}
         onSubmit={handleTransferSubmit}
         isLoading={isTransferring}
+        clubs={clubs}
+      />
+
+      {/* Export Dialog — cakupan selalu data mentah (tanpa filter tabel) */}
+      <ExportPlayersDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        players={players}
         clubs={clubs}
       />
 

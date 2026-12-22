@@ -2,6 +2,21 @@
 
 Dokumen ini mencatat riwayat rilis dan perubahan (changelog) untuk MVP (Minimum Viable Product) Fotzet.
 
+## [1.4.20] — 2026-12-22
+
+### Added
+- **Ekspor pemain CSV/XLSX** dari halaman `/players`:
+  - **Tombol Ekspor** (ikon `Download`, outline) di sebelah kiri **Tambah Pemain** membuka `ExportPlayersDialog` baru (`apps/web/components/players/export-players-dialog.tsx`): checkbox **Semua Tim** (default) → saat dicabut muncul dropdown satu klub + Free Agent, segmented format **XLSX (default) / CSV**, baris ringkasan jumlah pemain, footer Batal + **Unduh**; pilihan di-reset setiap kali dialog dibuka; tombol Unduh aktif hanya bila cakupan valid dan jumlah baris > 0.
+  - **Cakupan selalu seluruh data** — filter/search tabel diabaikan (pemanggilan memakai `players` mentah); keputusan desain sesuai permintaan user.
+  - **Modul baru `apps/web/lib/export-players.ts`** (murni, teruji unit): `scopePlayers` (all/free/club), `buildExportRows` (13 kolom: No, Nama Pemain, Klub, No, Posisi, Posisi Cadangan, Umur, Tanggal Lahir, Kaki, Kebangsaan, Tinggi, Berat, Kapten; urut per nama; null → `-`), `buildCsv` (UTF-8 BOM + CRLF + quoting RFC4180), `exportCsv` (Blob + anchor), `exportXlsx` (import dinamis exceljs dengan fallback interop `mod.Workbook ?? mod.default?.Workbook` — named export CJS tidak reliable; header tebal gelap, freeze baris 1, autoFilter, lebar kolom otomatis, nama sheet = judul tabel).
+  - **Dependensi baru `exceljs@4.4.0`** di `apps/web` (punya `browser` field → aman untuk Turbopack).
+  - **Kamus**: +23 key `players.export.*` di `id.ts`/`en.ts` (`MessageKey` tetap compile-guard); label konfirmasi **"Unduh"/"Download"** agar unik dari tombol header saat role-locator testing.
+
+### Verification
+- Harness unit ekspor (esbuild bundle + node): 39 assertion lolos — cakupan, header lokal, escaping CSV, BOM, XLSX freeze/autoFilter/numerik/null (DOB 1985-02-05 → umur 41 pada 2026).
+- `pnpm lint` baseline 0 + `pnpm build` Next.js 16.5.1 sukses.
+- Smoke browser end-to-end (16 step, semua `completed`): login → `/players` → buka dialog Ekspor → uncheck Semua Tim → pilih Garuda United → format CSV → Unduh → toast **"Ekspor berhasil"** + dialog tertutup; screenshot final memastikan posisi tombol Ekspor di kiri Tambah Pemain.
+
 ## [1.4.19] — 2026-12-16
 
 ### Added
