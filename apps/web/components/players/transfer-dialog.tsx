@@ -26,6 +26,8 @@ import {
 import { transferPlayerSchema, type TransferPlayerSchema } from '@/lib/validations/player';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Player } from '@/lib/types/player';
+import { ApiError } from '@/lib/api';
+import { toast } from 'sonner';
 
 interface Club {
   id: number;
@@ -58,6 +60,7 @@ export function TransferDialog({
     register,
     handleSubmit,
     formState: { errors },
+    setError,
     setValue,
     control,
     reset,
@@ -112,7 +115,31 @@ export function TransferDialog({
 
   const onFormSubmit = async (data: TransferPlayerSchema) => {
     if (!targetPlayerId) return;
-    await onSubmit(targetPlayerId, data);
+    try {
+      await onSubmit(targetPlayerId, data);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 422) {
+        if (error.body?.errors) {
+          for (const [field, messages] of Object.entries(error.body.errors)) {
+            if (messages?.[0]) {
+              setError(field as keyof TransferPlayerSchema, {
+                type: 'server',
+                message: messages[0],
+              });
+            }
+          }
+        }
+        if (error.body?.message && (!error.body?.errors || Object.keys(error.body.errors).length === 0)) {
+          toast.error(t('players.transferFailed'), {
+            description: error.body.message,
+          });
+        }
+      } else if (error instanceof Error) {
+        toast.error(t('players.transferFailed'), {
+          description: error.message,
+        });
+      }
+    }
   };
 
   return (

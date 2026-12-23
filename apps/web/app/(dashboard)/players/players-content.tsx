@@ -35,6 +35,7 @@ import { POSITIONS, resolveAge, type Player } from '@/lib/types/player';
 import { useT } from '@/lib/i18n/language-context';
 import type { TransferPlayerSchema } from '@/lib/validations/player';
 import { getPlayers, createPlayer, updatePlayer, deletePlayer, transferPlayer as transferPlayerAPI } from '@/lib/api/players';
+import { ApiError } from '@/lib/api';
 import { fetchClubs, type Club } from '@/lib/clubs';
 import type { CreatePlayerSchema } from '@/lib/validations/player';
 
@@ -234,10 +235,14 @@ export function PlayersContent() {
       setTransferOpen(false);
       setTransferPlayer(null);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 422) {
+        throw error;
+      }
       console.error('Failed to transfer player:', error);
       toast.error(t('players.transferFailed'), {
         description: error instanceof Error ? error.message : t('common.retry'),
       });
+      throw error;
     } finally {
       setIsTransferring(false);
     }
